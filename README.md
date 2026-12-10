@@ -165,6 +165,8 @@ are broken into sections — read top-down only as deep as you need.
   into one section.
 - [`docs/TRAINING.md`](docs/TRAINING.md) — the training record: arms,
   recipes, falsified levers.
+- [`docs/OC_CLM_DESIGN.md`](docs/OC_CLM_DESIGN.md) — encoder-independent contrastive decision-model architecture and reuse boundaries.
+- [`docs/planning/oc-clm-research-plan-2026-12-10.md`](docs/planning/oc-clm-research-plan-2026-12-10.md) — ordered experiments, gates, and the first agent handoff.
 
 **Planning archive** (point-in-time, kept for provenance — not live
 policy): [`docs/planning/`](docs/planning/), including the

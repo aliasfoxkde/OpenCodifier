@@ -16,6 +16,7 @@ Companion to `docs/BENCHMARKS.md` (the measured boards this analysis draws on).
   (E1 series, T2/T3 sweeps), with per-arm verdicts. Start at §9.9 for
   the gate-passing arms (E1-E).
 - **§10–12**: transfer taxonomy, corpus-prep gates, config/epoch policy.
+- **§13**: OC-CLM contrastive decision-model proposal (design only); see `docs/OC_CLM_DESIGN.md` and the linked experiment plan.
 - **Dated entries at the bottom** (T3.3, T2.2/T2.3, T88): per-arm
   verdict records in reverse-chronological flow; append-only.
 - Falsified levers are recorded, not deleted — grep `FALSIFIED\|FAIL\|GATE_FAIL`
@@ -1853,3 +1854,20 @@ this lane need either a load-pinned window or a tolerance definition
 v2). The T88 G1 FAIL therefore reflects lane behavior, not an
 imatrix-specific defect; the accuracy gates alone already killed the
 arm.
+
+
+## 13. Contrastive decision-model research track (2026-12-10; proposal only)
+
+This is a design addendum, not a training run or a change to the model of record. The full architecture, training contract, data rules, serving boundaries, and acceptance gates live in [OC-CLM design](OC_CLM_DESIGN.md); ordered work and the first agent handoff live in [the OC-CLM research plan](planning/oc-clm-research-plan-2026-12-10.md).
+
+Key constraints derived from the current training record:
+
+- **E1-E corpus identity:** §9.9–§9.9.1 identifies `e1-iterb` (177,999 rows) as the E1-E source. The 187,822-row `e1-softlabel-v2` stream is a separate arm/distribution. Keep their manifests and hashes distinct; do not label one as the other.
+- **Reuse existing generated examples:** `opencodifier-itemgen` already creates solver-verified relational/contrastive records and one-fact-corrupted minimal pairs. Reuse its acceptance/guard metadata; do not make a second synthetic-label authority.
+- **The corpus-volume lever is not the objective:** historical T3.3/v6 findings show raw volume did not guarantee transfer and relational composition materially affected results. A contrastive trainer must report per-kind/per-family census and hard-slice transfer, not only row count or training loss.
+- **Preserve soft-label provenance:** use teacher distributions only when their source, generation method, and license are known. Do not convert teacher rankings into verified gold labels.
+- **Start with frozen encoders:** train projection heads first on a small, pinned encoder. Compare existing base and E1-E-adapted Qwen3.5-2B representations and at least one small embedding baseline. A contrastive LoRA is a later, separate arm—not a presumed merge with the verdict-slot adapter.
+- **No runtime dependency:** Python may be used in out-of-tree training and data preparation. Rust serving remains optional, manifest-verified, and behind existing runtime/model boundaries.
+- **No external corpus ingest by implication:** the CLM DeepSWE feature dataset is MIT-licensed and Qwen3-8B-specific; the Nemotron dataset's license/provenance requires further review. See the design document before using either.
+
+Promotion uses existing release policy and same-surface benchmark discipline. Nothing in this proposal changes E1-E, the default ladder, model publication policy, or corpus-of-record boundary.

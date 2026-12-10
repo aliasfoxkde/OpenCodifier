@@ -37,7 +37,7 @@ Full evaluation evidence: `benchmarks/decision-model/results/CALIBRATION.md` and
 
 ## Training
 
-- **Corpus:** 187,822 decision items (e1-softlabel-v2), teacher distributions from MiMo
+- **Corpus:** e1-iterb (177,999 rows), as recorded in `docs/TRAINING.md` §9.9–§9.9.1 and the later corpus A/B correction; distinct from the 187,822-row e1-softlabel-v2 arm.
 - **Teacher-gold agreement:** 96.1–97.7% argmax match
 - **Hyperparameters:** lr=1e-4, batch=2, accum=8, max_len=2048, fp16, sdpa, seed=42, 1 epoch
 - **Platform:** T5500 (2× V100, 120W GPU cap)

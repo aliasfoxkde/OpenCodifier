@@ -166,6 +166,22 @@ Sources: `huggingface.co/Contrastive-LM/CLM-v0.1-8B`,
   beside the artifact because the container cannot express the
   contract. Same lesson as our model manifests (D14).
 
+### 6.1.1 Re-audit: reuse the method, not the encoder-locked artifact (2026-12-10)
+
+A second pass inspected the public CLM source repository, trainer, projection heads, data adapters, and NeMo recipe. This refines the adoption recommendation: **the CLM method is a strong research fit, but the released Qwen3-8B head checkpoint is not a portable plug-in for OpenCodifier's Qwen3.5-2B/E1-E path.** Full design and experiment sequence: [OC-CLM design](OC_CLM_DESIGN.md).
+
+- **Source is inspectable.** The Apache-2.0 [CLM repository](https://github.com/Contrastive-LM/CLM) includes `heads.py`, `schema.py`, `trainer.py`, `adapters.py`, and embedding utilities. This is a reproducible method reference, not an opaque model that needs black-box reverse engineering.
+- **Exact checkpoint contract.** The released heads expect 4,096-dimensional Qwen3-8B last-token-pooled vectors and project to 512 dimensions. The checkpoint is separate from the encoder. The E1-E LoRA is attached to Qwen3.5-2B and cannot accept these heads by direct merge or shape substitution.
+- **Objective transfers.** The upstream trainer supports group-masked bidirectional InfoNCE for state/action traces and typed-choice training with InfoNCE or per-question soft cross-entropy, including hard or soft targets. These are high-value methods to adapt to our candidate sets and teacher distributions.
+- **OpenCodifier already has the data-generation substrate.** `opencodifier-itemgen` emits solver-verified relational/contrastive examples and optional one-fact-corrupted minimal pairs. The E1-E training record identifies `e1-iterb` (177,999 rows) as its corpus; the separate 187,822-row `e1-softlabel-v2` dataset is not interchangeable. See `TRAINING.md` §9.9 and the later corpus A/B correction.
+- **Do not infer original data from model weights.** The CLM heads do not expose or reconstruct the original training records. Running CLM against our candidates could create teacher rankings/pseudo-labels, which are derived supervision and must be independently evaluated.
+- **Data/license caution.** The public DeepSWE CLM embedding dataset is marked MIT and contains 405,919 4,096-d Qwen3-8B feature rows; it cannot directly train heads for a different encoder and should remain an isolated probe unless corpus policy explicitly approves it. The public 62.5M-row Nemotron dataset page did not expose a clear license field during this review; do not ingest it until provenance and derivative-training rights are verified.
+- **Prior benchmark caveat stands.** Existing board research records weak CLM-8B zero-shot performance on OpenCodifier's typed-decision surface. Vendor computer-use/tool-calling claims and fine-tuned verifier numbers are not evidence that its untouched checkpoint is a good OC rung.
+
+**Verdict:** create an encoder-independent OpenCodifier contrastive classifier and train new heads over our own small encoders. Start with a small embedding encoder and Qwen3.5-2B base versus E1-E-adapted representations. Consider a separate contrastive LoRA only if frozen-head experiments show a measurable ceiling. No production integration, external corpus ingest, or default-ladder change is authorized by this research finding.
+
+Sources reviewed: [CLM model card](https://huggingface.co/Contrastive-LM/CLM-v0.1-8B), [CLM heads](https://github.com/Contrastive-LM/CLM/blob/main/src/clm/heads.py), [CLM trainer](https://github.com/Contrastive-LM/CLM/blob/main/src/clm/trainer.py), [CLM data adapters](https://github.com/Contrastive-LM/CLM/blob/main/src/clm/adapters.py), [DeepSWE embeddings dataset](https://huggingface.co/datasets/Contrastive-LM/deepswe-clm-train-embeddings-8k), [Nemotron dataset](https://huggingface.co/datasets/Contrastive-LM/CLM-v0.1-Pretrain-Nemotron), and [NVIDIA NeMo CLM recipe](https://docs.nvidia.com/nemo/automodel/model-coverage/decision-models/contrastive-lm/CLM-v0.1-8B).
+
 ### 6.2 Quantization acceptance gates (czl CLM-GGUF — methodology to copy)
 
 The czl card is a model of quantization honesty; its gates transfer

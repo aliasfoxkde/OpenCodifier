@@ -1710,6 +1710,8 @@ adapter), and §22 batch inference is done end to end.
 Backlog items that produce designs rather than code land here; each names
 its doc of record.
 
+- **OC-CLM contrastive decision model (research-only, 2026-12-10)** — design of record: `docs/OC_CLM_DESIGN.md`; ordered experiment plan and first handoff: `docs/planning/oc-clm-research-plan-2026-12-10.md`. Reuse CLM's dual-head/contrastive method with OpenCodifier encoders and data; do not adopt the Qwen3-8B-locked checkpoint as a production dependency. No runtime implementation, training run, external corpus ingest, default-ladder change, or new phase is authorized by this design entry.
+
 - **Hosted API tier (task #41)** — designed, 2026-09-28:
   `docs/HOSTED_TIER.md`. A deployment mode, not a product mode: the
   identical binary, edge-owned auth/tenancy/quotas, VPS phases H0

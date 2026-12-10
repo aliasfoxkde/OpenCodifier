@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Status
 
-Active development, phase-by-phase — see **`docs/PLAN.md`** (live execution plan + phase status table) and **`docs/DECISIONS.md`** (binding decision records; they supersede anything contradictory in `docs/PLANNING.md`). Architecture overview: `docs/ARCHITECTURE.md`; layout: `docs/PROJECT_STRUCTURE.md`. The founding spec `docs/PLANNING.md` is the source of truth for intent (§§1–80). License: Apache-2.0.
+Active development, phase-by-phase — see **`docs/PLAN.md`** (live execution plan + phase status table) and **`docs/DECISIONS.md`** (binding decision records; they supersede anything contradictory in `docs/PLANNING.md`). Architecture overview: `docs/ARCHITECTURE.md`; layout: `docs/PROJECT_STRUCTURE.md`. The founding spec `docs/PLANNING.md` is the source of truth for intent (§§1–80). License: Apache-2.0. Contrastive-model research is design-only until explicitly authorized: read `docs/OC_CLM_DESIGN.md` and `docs/planning/oc-clm-research-plan-2026-12-10.md` before changing model or training code.
 
 ## What OpenCodifier Is
 
