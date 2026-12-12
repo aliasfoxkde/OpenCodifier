@@ -52,64 +52,72 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 1 — Independent oracle and pilot corpus
 
 ### CR-100 — Create isolated benchmark oracle
-- [ ] Create benchmarks/conceptual-reasoning/oracle/ as a standalone benchmark-only Cargo package with its own workspace root and lockfile (or an equivalent isolated executable project).
-- [ ] Keep it outside the production dependency graph and out of the production runtime build.
-- [ ] Do not depend on opencodifier-engine, opencodifier-core or opencodifier-itemgen.
-- [ ] Use independent types and reference semantics.
+- [x] Create benchmarks/conceptual-reasoning/oracle/ as a standalone benchmark-only Cargo package with its own workspace root and lockfile (or an equivalent isolated executable project).
+- [x] Keep it outside the production dependency graph and out of the production runtime build.
+- [x] Do not depend on opencodifier-engine, opencodifier-core or opencodifier-itemgen.
+- [x] Use independent types and reference semantics.
 - **Accept:** dependency audit confirms separation; standalone oracle tests run.
+- **Evidence:** benchmarks/conceptual-reasoning/oracle/ is a standalone Cargo workspace (`[workspace]` in its own Cargo.toml, own Cargo.lock) with dependencies serde, serde_json, sha2 only; `cargo tree` shows no opencodifier crate. 27 oracle tests pass.
 
 ### CR-101 — Define latent-world schema and relation semantics
-- [ ] Define entities, typed relations, explicit polarity, constraints, questions, candidates and expected outcomes.
-- [ ] Define properties per relation; no general transitivity assumption.
-- [ ] Define open-world default and any explicit closed-world scope.
-- [ ] Bound finite constraints to at most 8 variables, domain size at most 4, and allowed/forbidden/not-equal/requires constraints.
-- [ ] Define Horn rules as positive-premise implications; do not infer negation from absence or use contraposition.
-- [ ] Define proven, unknown/insufficient, conflict, inconsistent and tie outcomes.
+- [x] Define entities, typed relations, explicit polarity, constraints, questions, candidates and expected outcomes.
+- [x] Define properties per relation; no general transitivity assumption.
+- [x] Define open-world default and any explicit closed-world scope.
+- [x] Bound finite constraints to at most 8 variables, domain size at most 4, and allowed/forbidden/not-equal/requires constraints.
+- [x] Define Horn rules as positive-premise implications; do not infer negation from absence or use contraposition.
+- [x] Define proven, unknown/insufficient, conflict, inconsistent and tie outcomes.
 - **Accept:** semantics include positive, negative, boundary, cycle, duplicate, tie and missing-premise cases.
+- **Evidence:** oracle/src/world.rs (types, MAX_VARIABLES=8, MAX_DOMAIN=4, declared transitivity, explicit closed world) and oracle/src/eval.rs (Outcome: proven/tie/unknown/conflict/inconsistent). Unit tests cover positive, negative, boundary, cycle, duplicate, tie, missing premise, no contraposition and closed world.
 
 ### CR-102 — Implement independent reference evaluation
-- [ ] Implement pilot reference algorithms inside the oracle.
-- [ ] Use a materially different algorithmic path from the production engine.
-- [ ] Generate expected outcomes plus witnesses/counterexamples.
-- [ ] Never call production extraction, solver, proof verifier or scorer.
+- [x] Implement pilot reference algorithms inside the oracle.
+- [x] Use a materially different algorithmic path from the production engine.
+- [x] Generate expected outcomes plus witnesses/counterexamples.
+- [x] Never call production extraction, solver, proof verifier or scorer.
 - **Accept:** oracle tests and human-checked examples pass; code review confirms independence.
+- **Evidence:** oracle/src/eval.rs implements BFS shortest-path closure, monotone Horn forward chaining to fixpoint and exhaustive bounded assignment enumeration; the production engine runs five whole-state closed-form operators over exact-grammar facts. No production call exists in the crate. Witnesses: path nodes, rule/fact derivation ids, unique assignment.
 
 ### CR-103 — Implement three-family pilot
-- [ ] Relation composition beyond current exact solver cases.
-- [ ] Explicit polarity / Horn-style implication with scoped negation.
-- [ ] Small finite-domain constraints with fully specified semantics.
-- [ ] Treat unknown, conflict and tie as cross-cutting challenge cases.
+- [x] Relation composition beyond current exact solver cases.
+- [x] Explicit polarity / Horn-style implication with scoped negation.
+- [x] Small finite-domain constraints with fully specified semantics.
+- [x] Treat unknown, conflict and tie as cross-cutting challenge cases.
 - **Accept:** every family has simple, composed, negative, boundary and underdetermined examples. Defer all other families.
+- **Evidence:** oracle/src/corpus.rs generates relation chains/diamonds/cycles/cross-links, Horn chain/join/negation cases and finite constraint boards; pilot outcomes include proven, tie, conflict, inconsistent and unknown (see pilot/AUDIT.md). No other family is implemented.
 
 ### CR-104 — Implement renderers and separate tracks
-- [ ] Emit typed semantic records for inference-only evaluation.
-- [ ] Render corresponding text for end-to-end evaluation.
-- [ ] Preserve every semantically valid world even if parser cannot extract it.
-- [ ] Store oracle facts and production-extracted facts separately.
+- [x] Emit typed semantic records for inference-only evaluation.
+- [x] Render corresponding text for end-to-end evaluation.
+- [x] Preserve every semantically valid world even if parser cannot extract it.
+- [x] Store oracle facts and production-extracted facts separately.
 - **Accept:** parser failure remains an extraction failure, never a generator rejection.
+- **Evidence:** each Record carries `scenario` (typed world + question, inference-only track) and `state_text` + `fact_spans` (end-to-end track); oracle/src/render.rs is deterministic and span-exact. Generation never calls the production parser. Production-extracted facts are not stored in the oracle records by design: they are produced by the Phase 2 adapter, keeping oracle and production evidence separate.
 
 ### CR-105 — Generate metamorphic variants
-- [ ] FLIP: one necessary premise changes and gold answer changes.
-- [ ] HOLD: semantics-preserving order/name/irrelevant-fact changes.
-- [ ] TRANSFER: held-out domain or operator composition.
-- [ ] ABSTAIN: remove a necessary premise or create tie/conflict/underdetermination.
-- [ ] Validate every transformation with the independent oracle.
+- [x] FLIP: one necessary premise changes and gold answer changes.
+- [x] HOLD: semantics-preserving order/name/irrelevant-fact changes.
+- [x] TRANSFER: held-out domain or operator composition.
+- [x] ABSTAIN: remove a necessary premise or create tie/conflict/underdetermination.
+- [x] Validate every transformation with the independent oracle.
 - **Accept:** linked stable group IDs; both sides have independently validated gold outcomes.
+- **Evidence:** five variants per group (`base`, `flip`, `hold`, `transfer`, `abstain`) share `scenario_group`; `generate_group` rejects a candidate unless flip is proven with a different answer, hold keeps the answer position, transfer keeps the answer position, and abstain is not proven. Tests `flip_changes_the_answer_within_a_group` and `every_variant_is_validated` pass.
 
 ### CR-106 — Add split, leakage and artifact controls
-- [ ] Split by scenario group; keep every variant together.
-- [ ] Build separate in-distribution, template-held-out, composition-held-out and domain-held-out sets.
-- [ ] Check overlap across scenario ancestry, fact graphs, templates, operator compositions, vocabulary and questions.
-- [ ] Add schema/oracle/generator versions, seed and SHA-256 manifest.
-- [ ] Verify byte-identical output for fixed seed/version.
+- [x] Split by scenario group; keep every variant together.
+- [x] Build separate in-distribution, template-held-out, composition-held-out and domain-held-out sets.
+- [x] Check overlap across scenario ancestry, fact graphs, templates, operator compositions, vocabulary and questions.
+- [x] Add schema/oracle/generator versions, seed and SHA-256 manifest.
+- [x] Verify byte-identical output for fixed seed/version.
 - **Accept:** leakage tests pass; split membership is deterministic.
+- **Evidence:** manifest.json records schema 1, cr-oracle-v1, cr-gen-v1, seed 20261212, split group lists, counts and output sha256 c2c728b0...0782. Six leakage checks pass (group single split, reserved template/domain/signature exclusivity, unique state text, unique ids). Test `generation_is_byte_identical` passes.
 
 ### CR-107 — Pilot audit and label review
-- [ ] Generate a small pilot sized for schema/oracle validation, not accuracy claims.
-- [ ] Review examples from every family and challenge outcome.
-- [ ] Audit witnesses and counterfactual pairs.
-- [ ] Publish counts, oracle-invalid cases and hashes.
+- [x] Generate a small pilot sized for schema/oracle validation, not accuracy claims.
+- [x] Review examples from every family and challenge outcome.
+- [x] Audit witnesses and counterfactual pairs.
+- [x] Publish counts, oracle-invalid cases and hashes.
 - **Accept:** no unresolved gold ambiguity; production performance did not filter the pilot.
+- **Evidence:** benchmarks/conceptual-reasoning/pilot/AUDIT.md: 180 records, 36 groups, 144 proven / 12 tie / 9 conflict / 5 inconsistent / 10 unknown, 0 oracle-invalid emitted, reviewed examples per family and variant, pilot.jsonl sha256 c2c728b0...0782. No production result was consulted.
 
 **Phase 1 gate:** independent oracle, pilot corpus, splits and hand review pass.
 
