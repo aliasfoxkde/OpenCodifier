@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "oracle_version": "cr-oracle-v1",
+  "generator_version": "cr-gen-v1",
+  "seed": 20261212,
+  "groups_per_family": 12,
+  "counts": {
+    "records": 180,
+    "by_family": {
+      "finite_constraints": 60,
+      "polarity_implication": 60,
+      "relation_composition": 60
+    },
+    "by_split": {
+      "composition_holdout": 40,
+      "domain_holdout": 10,
+      "in_distribution": 100,
+      "template_holdout": 30
+    },
+    "by_perturbation": {
+      "abstain": 36,
+      "base": 36,
+      "flip": 36,
+      "hold": 36,
+      "transfer": 36
+    },
+    "by_outcome": {
+      "conflict": 9,
+      "inconsistent": 5,
+      "proven": 144,
+      "tie": 12,
+      "unknown": 10
+    },
+    "groups": 36
+  },
+  "splits": {
+    "composition_holdout": [
+      "cr-v1-fin-0002",
+      "cr-v1-fin-0006",
+      "cr-v1-fin-0010",
+      "cr-v1-fin-0011",
+      "cr-v1-pol-0005",
+      "cr-v1-pol-0006",
+      "cr-v1-rel-0008",
+      "cr-v1-rel-0009"
+    ],
+    "domain_holdout": [
+      "cr-v1-fin-0003",
+      "cr-v1-pol-0003"
+    ],
+    "in_distribution": [
+      "cr-v1-fin-0000",
+      "cr-v1-fin-0001",
+      "cr-v1-fin-0005",
+      "cr-v1-fin-0008",
+      "cr-v1-fin-0009",
+      "cr-v1-pol-0000",
+      "cr-v1-pol-0001",
+      "cr-v1-pol-0002",
+      "cr-v1-pol-0004",
+      "cr-v1-pol-0007",
+      "cr-v1-pol-0008",
+      "cr-v1-pol-0009",
+      "cr-v1-pol-0010",
+      "cr-v1-pol-0011",
+      "cr-v1-rel-0000",
+      "cr-v1-rel-0002",
+      "cr-v1-rel-0004",
+      "cr-v1-rel-0006",
+      "cr-v1-rel-0007",
+      "cr-v1-rel-0010"
+    ],
+    "template_holdout": [
+      "cr-v1-fin-0004",
+      "cr-v1-fin-0007",
+      "cr-v1-rel-0001",
+      "cr-v1-rel-0003",
+      "cr-v1-rel-0005",
+      "cr-v1-rel-0011"
+    ]
+  },
+  "leakage": [
+    {
+      "name": "group_in_single_split",
+      "passed": true,
+      "detail": "groups spanning multiple splits: []"
+    },
+    {
+      "name": "reserved_template_only_in_template_holdout",
+      "passed": true,
+      "detail": "leaked templates: {}"
+    },
+    {
+      "name": "heldout_domain_only_in_domain_holdout",
+      "passed": true,
+      "detail": "leaked domains: {}"
+    },
+    {
+      "name": "reserved_signature_only_in_composition_holdout",
+      "passed": true,
+      "detail": "leaked records: {}"
+    },
+    {
+      "name": "unique_state_text",
+      "passed": true,
+      "detail": "duplicate state texts: 0"
+    },
+    {
+      "name": "unique_record_ids",
+      "passed": true,
+      "detail": "180 records, 180 distinct ids"
+    }
+  ],
+  "output_sha256": "c2c728b0f61bbd9a031a93e4fd62283f854304cc684d2ad16f3eccd6dcba0782"
+}
