@@ -393,6 +393,172 @@ fn sentences(text: &str) -> Vec<(usize, &str)> {
     out
 }
 
+/// A span-annotated finite-domain declaration for the private proof path.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct SpannedDomain {
+    /// Variable name.
+    pub var: String,
+    /// Declared values, in text order.
+    pub values: Vec<String>,
+    /// Byte span start.
+    pub start: usize,
+    /// Byte span end.
+    pub end: usize,
+}
+
+/// A private finite-domain constraint, mirroring the benchmark forms.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub(crate) enum ConstraintEvidence {
+    /// The variable may only take these values.
+    Allowed {
+        /// Variable.
+        var: String,
+        /// Permitted values.
+        values: Vec<String>,
+    },
+    /// The variable may not take these values.
+    Forbidden {
+        /// Variable.
+        var: String,
+        /// Excluded values.
+        values: Vec<String>,
+    },
+    /// Two variables differ.
+    NotEqual {
+        /// First variable.
+        a: String,
+        /// Second variable.
+        b: String,
+    },
+    /// A conditional requirement.
+    Requires {
+        /// Antecedent variable.
+        if_var: String,
+        /// Antecedent value.
+        if_value: String,
+        /// Consequent variable.
+        then_var: String,
+        /// Required value.
+        then_value: String,
+    },
+}
+
+/// A span-annotated constraint sentence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SpannedConstraint {
+    /// The parsed constraint.
+    pub constraint: ConstraintEvidence,
+    /// Byte span start.
+    pub start: usize,
+    /// Byte span end.
+    pub end: usize,
+}
+
+/// Extracts private finite-domain evidence:
+/// `X can be a, b`, `X is one of a, b`, `X is not a, b`,
+/// `X and Y differ`, `if X is a then Y is b`.
+///
+/// Closed and private to the proof operator; the public contract is
+/// unchanged.
+pub(crate) fn extract_constraint_evidence(
+    text: &str,
+) -> (Vec<SpannedDomain>, Vec<SpannedConstraint>) {
+    let mut domains = Vec::new();
+    let mut constraints = Vec::new();
+    for (offset, sentence) in sentences(text) {
+        let Some(tokens) = normalize(sentence) else {
+            continue;
+        };
+        let leading = sentence.len() - sentence.trim_start().len();
+        let start = offset + leading;
+        let end = offset + sentence.trim_end().len();
+        let words: Vec<String> = tokens.iter().map(|t| t.to_ascii_lowercase()).collect();
+        let values = |from: usize| -> Option<Vec<String>> {
+            let slice = tokens.get(from..)?;
+            (!slice.is_empty() && slice.iter().all(|v| is_name(v))).then(|| slice.to_vec())
+        };
+        if tokens.len() >= 4
+            && words[1] == "can"
+            && words[2] == "be"
+            && is_name(&tokens[0])
+            && let Some(values) = values(3)
+        {
+            domains.push(SpannedDomain { var: tokens[0].clone(), values, start, end });
+            continue;
+        }
+        if tokens.len() >= 5
+            && words[1] == "is"
+            && words[2] == "one"
+            && words[3] == "of"
+            && is_name(&tokens[0])
+            && let Some(values) = values(4)
+        {
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::Allowed { var: tokens[0].clone(), values },
+                start,
+                end,
+            });
+            continue;
+        }
+        if tokens.len() >= 4
+            && words[1] == "is"
+            && words[2] == "not"
+            && is_name(&tokens[0])
+            && let Some(values) = values(3)
+        {
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::Forbidden {
+                    var: tokens[0].clone(),
+                    values,
+                },
+                start,
+                end,
+            });
+            continue;
+        }
+        if tokens.len() == 4
+            && words[1] == "and"
+            && words[3] == "differ"
+            && is_name(&tokens[0])
+            && is_name(&tokens[2])
+        {
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::NotEqual {
+                    a: tokens[0].clone(),
+                    b: tokens[2].clone(),
+                },
+                start,
+                end,
+            });
+            continue;
+        }
+        if tokens.len() == 8
+            && words[0] == "if"
+            && words[2] == "is"
+            && words[4] == "then"
+            && words[6] == "is"
+            && is_name(&tokens[1])
+            && is_name(&tokens[3])
+            && is_name(&tokens[5])
+            && is_name(&tokens[7])
+        {
+            {
+                constraints.push(SpannedConstraint {
+                    constraint: ConstraintEvidence::Requires {
+                        if_var: tokens[1].clone(),
+                        if_value: tokens[3].clone(),
+                        then_var: tokens[5].clone(),
+                        then_value: tokens[7].clone(),
+                    },
+                    start,
+                    end,
+                });
+            }
+        }
+    }
+    (domains, constraints)
+}
+
 /// Extracts private Horn evidence: relation sentences (`X supports Y`,
 /// `it is not the case that X implies Y`) and rule sentences
 /// (`if X supports Y and Y supports Z then X implies Z`).

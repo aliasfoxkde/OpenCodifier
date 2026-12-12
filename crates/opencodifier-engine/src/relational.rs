@@ -39,7 +39,8 @@ use opencodifier_core::{
 use crate::classifier::{Classifier, LexicalClassifier};
 use crate::error::EngineError;
 use crate::facts::{
-    EvidenceAtom, Health, RelationalFact, Timestamp, extract, extract_horn_evidence,
+    ConstraintEvidence, EvidenceAtom, Health, RelationalFact, Timestamp, extract,
+    extract_constraint_evidence, extract_horn_evidence,
 };
 use crate::proof::{Premise, ProofBuilder, ProofInput, verify};
 
@@ -90,6 +91,9 @@ impl RelationalSolver {
             );
         }
         if let Some(answer) = horn_implication(question, state) {
+            proven.push(answer);
+        }
+        if let Some(answer) = finite_constraints(question, state) {
             proven.push(answer);
         }
         let first = proven.first()?;
@@ -236,6 +240,8 @@ fn horn_implication(question: &ChoiceQuestion, state: &State) -> Option<String> 
     let input = ProofInput {
         relations,
         rules,
+        domains: Vec::new(),
+        constraints: Vec::new(),
         candidates: question.candidates().iter().map(|c| c.id().as_str().to_string()).collect(),
         query: target.clone(),
     };
@@ -253,6 +259,124 @@ fn horn_implication(question: &ChoiceQuestion, state: &State) -> Option<String> 
     let certificate = builder.finish("no".into())?;
     verify(&certificate, &input).ok()?;
     Some("no".into())
+}
+
+/// Enumerates the finite-domain evidence and returns the assignment only
+/// when exactly one solution exists and the space is within the pilot
+/// bounds. This is the proposer's own search; the verifier re-derives
+/// uniqueness independently in `proof`.
+fn solve_decided(
+    domains: &[crate::facts::SpannedDomain],
+    constraints: &[crate::facts::SpannedConstraint],
+    target: &str,
+) -> Option<String> {
+    let mut domain: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for entry in domains {
+        match domain.get(&entry.var) {
+            Some(existing) if existing != &entry.values => return None,
+            Some(_) => {}
+            None => {
+                domain.insert(entry.var.clone(), entry.values.clone());
+            }
+        }
+    }
+    if domain.len() > 8 || domain.values().any(|d| d.is_empty() || d.len() > 4) {
+        return None;
+    }
+    if domain.values().map(Vec::len).product::<usize>() > 65_536 {
+        return None;
+    }
+    let vars: Vec<(&String, &Vec<String>)> = domain.iter().collect();
+    let mut solutions: Vec<BTreeMap<String, String>> = Vec::new();
+    let mut current = BTreeMap::new();
+    enumerate_assignments(&vars, 0, constraints, &mut current, &mut solutions);
+    let first = solutions.first()?.get(target)?.clone();
+    solutions
+        .iter()
+        .all(|assignment| assignment.get(target) == Some(&first))
+        .then_some(first)
+}
+
+fn enumerate_assignments(
+    vars: &[(&String, &Vec<String>)],
+    at: usize,
+    constraints: &[crate::facts::SpannedConstraint],
+    current: &mut BTreeMap<String, String>,
+    out: &mut Vec<BTreeMap<String, String>>,
+) {
+    if at == vars.len() {
+        let value = |name: &str| current.get(name).map(String::as_str);
+        let holds = constraints.iter().all(|c| match &c.constraint {
+            ConstraintEvidence::Allowed { var, values } => {
+                value(var).is_some_and(|v| values.iter().any(|x| x == v))
+            }
+            ConstraintEvidence::Forbidden { var, values } => {
+                value(var).is_some_and(|v| !values.iter().any(|x| x == v))
+            }
+            ConstraintEvidence::NotEqual { a, b } => value(a) != value(b),
+            ConstraintEvidence::Requires { if_var, if_value, then_var, then_value } => {
+                value(if_var) != Some(if_value) || value(then_var) == Some(then_value)
+            }
+        });
+        if holds {
+            out.push(current.clone());
+        }
+        return;
+    }
+    let (name, values) = vars[at];
+    for value in values {
+        current.insert(name.clone(), value.clone());
+        enumerate_assignments(vars, at + 1, constraints, current, out);
+    }
+    current.remove(name);
+}
+
+/// Finite-domain constraints: answers a variable's value only from a
+/// `ConstraintUnique` certificate the independent verifier accepts.
+///
+/// The variable is selected from the question text; exactly one declared
+/// variable must occur there. Ambiguous evidence, no solution, several
+/// solutions or a value outside the ballot all delegate.
+fn finite_constraints(question: &ChoiceQuestion, state: &State) -> Option<String> {
+    let (domains, constraints) = extract_constraint_evidence(state.text());
+    if domains.is_empty() {
+        return None;
+    }
+    let names: BTreeSet<&str> = domains.iter().map(|d| d.var.as_str()).collect();
+    let mentioned = question_entities(question.text(), &names);
+    let [var] = mentioned.as_slice() else {
+        return None;
+    };
+    let value = solve_decided(&domains, &constraints, var)?;
+    let candidates: Vec<String> =
+        question.candidates().iter().map(|c| c.id().as_str().to_string()).collect();
+    if !candidates.contains(&value) {
+        return None;
+    }
+    let domain_index = domains.iter().position(|d| &d.var == var)?;
+    let input = ProofInput {
+        relations: Vec::new(),
+        rules: Vec::new(),
+        domains: domains.clone(),
+        constraints: constraints.clone(),
+        candidates,
+        query: EvidenceAtom::new(var, "value", ""),
+    };
+    let mut builder = ProofBuilder::default();
+    let domain_leaf = builder.domain(domain_index, &domains[domain_index]);
+    let constraint_leaves: Vec<usize> = constraints
+        .iter()
+        .enumerate()
+        .map(|(index, constraint)| builder.constraint(index, constraint))
+        .collect();
+    builder.constraint_unique(
+        domain_leaf,
+        constraint_leaves,
+        EvidenceAtom::new(var, "value", value.clone()),
+    );
+    let certificate = builder.finish(value.clone())?;
+    verify(&certificate, &input).ok()?;
+    Some(value)
 }
 
 /// Entity names mentioned in `text`, in order, deduplicated.
@@ -802,5 +926,64 @@ mod tests {
         let flip_dist = horn_decide(&solver, flip, &["yes", "no"]);
         assert_eq!(flip_dist.top().key, "no");
         assert_eq!(flip_dist.top().probability, 1.0);
+    }
+
+    fn finite_choice(text: &str, candidates: &[&str]) -> ChoiceQuestion {
+        ChoiceQuestion::new(
+            "q",
+            text,
+            candidates
+                .iter()
+                .map(|name| Candidate::new((*name).to_owned(), (*name).to_owned()))
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap(),
+        )
+        .unwrap()
+    }
+
+    fn finite_decide(solver: &RelationalSolver, text: &str, candidates: &[&str]) -> Distribution {
+        solver
+            .decide(
+                &State::from_text(text),
+                &DecisionQuestion::Choice(finite_choice("What is v0?", candidates)),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn proves_unique_finite_constraint() {
+        let solver = RelationalSolver::lexical();
+        let text = "v0 can be red, blue. v0 is one of red, blue. v0 is not blue.";
+        let distribution = finite_decide(&solver, text, &["red", "blue"]);
+        assert_eq!(distribution.top().key, "red");
+        assert_eq!(distribution.top().probability, 1.0);
+    }
+
+    #[test]
+    fn finite_constraint_abstains_when_not_unique() {
+        let solver = RelationalSolver::lexical();
+        let ambiguous = "v0 can be red, blue. v0 is one of red, blue.";
+        assert!(finite_decide(&solver, ambiguous, &["red", "blue"]).top().probability < 1.0);
+
+        let inconsistent = "v0 can be red, blue. v0 is not red, blue.";
+        assert!(finite_decide(&solver, inconsistent, &["red", "blue"]).top().probability < 1.0);
+
+        let out_of_ballot = "v0 can be red, blue. v0 is not blue.";
+        assert!(finite_decide(&solver, out_of_ballot, &["green", "blue"]).top().probability < 1.0);
+
+        let conflicting_domains = "v0 can be red. v0 can be blue. v0 is not blue.";
+        assert!(
+            finite_decide(&solver, conflicting_domains, &["red", "blue"]).top().probability < 1.0
+        );
+    }
+
+    #[test]
+    fn irrelevant_finite_evidence_does_not_change_the_answer() {
+        let solver = RelationalSolver::lexical();
+        let text = "v0 can be red, blue. v0 is one of red, blue. v0 is not blue. \
+                    v1 can be x, y. v1 is not y.";
+        let distribution = finite_decide(&solver, text, &["red", "blue"]);
+        assert_eq!(distribution.top().key, "red");
+        assert_eq!(distribution.top().probability, 1.0);
     }
 }

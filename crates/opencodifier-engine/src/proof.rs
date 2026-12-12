@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 pub(crate) use crate::facts::EvidenceAtom as Atom;
-use crate::facts::{SpannedRelation, SpannedRule};
+use crate::facts::{
+    ConstraintEvidence, SpannedConstraint, SpannedDomain, SpannedRelation, SpannedRule,
+};
 
 /// Certificate format version. Bumped whenever the encoding changes.
 pub(crate) const PROOF_VERSION: u32 = 1;
@@ -27,6 +29,8 @@ pub(crate) enum RuleId {
     HornImplication,
     /// An explicit negative assertion of the concluded atom.
     ExplicitNegation,
+    /// A finite-domain assignment proved unique by exhaustive enumeration.
+    ConstraintUnique,
 }
 
 impl RuleId {
@@ -35,6 +39,7 @@ impl RuleId {
         match self {
             Self::HornImplication => "horn_implication",
             Self::ExplicitNegation => "explicit_negation",
+            Self::ConstraintUnique => "constraint_unique",
         }
     }
 }
@@ -69,6 +74,30 @@ pub(crate) enum Leaf {
         /// Byte span end.
         end: usize,
     },
+    /// A finite-domain declaration sentence.
+    Domain {
+        /// Index into the extractor's domain sequence (text order).
+        index: usize,
+        /// Variable name.
+        var: String,
+        /// Declared values.
+        values: Vec<String>,
+        /// Byte span start.
+        start: usize,
+        /// Byte span end.
+        end: usize,
+    },
+    /// A finite-domain constraint sentence.
+    Constraint {
+        /// Index into the extractor's constraint sequence (text order).
+        index: usize,
+        /// The parsed constraint.
+        constraint: ConstraintEvidence,
+        /// Byte span start.
+        start: usize,
+        /// Byte span end.
+        end: usize,
+    },
 }
 
 impl Leaf {
@@ -76,6 +105,8 @@ impl Leaf {
         match self {
             Self::Relation { index, .. } => (0, *index),
             Self::Rule { index, .. } => (1, *index),
+            Self::Domain { index, .. } => (2, *index),
+            Self::Constraint { index, .. } => (3, *index),
         }
     }
 }
@@ -155,6 +186,23 @@ impl Certificate {
                     }
                     put(&mut out, "then");
                     put_atom(&mut out, conclusion);
+                    put(&mut out, &start.to_string());
+                    put(&mut out, &end.to_string());
+                }
+                Leaf::Domain { index, var, values, start, end } => {
+                    put(&mut out, "domain");
+                    put(&mut out, &index.to_string());
+                    put(&mut out, var);
+                    for value in values {
+                        put(&mut out, value);
+                    }
+                    put(&mut out, &start.to_string());
+                    put(&mut out, &end.to_string());
+                }
+                Leaf::Constraint { index, constraint, start, end } => {
+                    put(&mut out, "constraint");
+                    put(&mut out, &index.to_string());
+                    put(&mut out, &format!("{constraint:?}"));
                     put(&mut out, &start.to_string());
                     put(&mut out, &end.to_string());
                 }
@@ -251,6 +299,10 @@ pub(crate) struct ProofInput {
     pub relations: Vec<SpannedRelation>,
     /// Extracted rule sentences in text order.
     pub rules: Vec<SpannedRule>,
+    /// Extracted finite-domain declarations in text order.
+    pub domains: Vec<SpannedDomain>,
+    /// Extracted finite-domain constraints in text order.
+    pub constraints: Vec<SpannedConstraint>,
     /// Candidate ids on the ballot.
     pub candidates: Vec<String>,
     /// The proposition asked.
@@ -324,7 +376,7 @@ pub(crate) enum ProofError {
 pub(crate) fn verify(cert: &Certificate, input: &ProofInput) -> Result<Verified, ProofError> {
     check_envelope(cert)?;
     check_leaves(cert, input)?;
-    check_nodes(cert)?;
+    check_nodes(cert, input)?;
     check_result(cert, input)
 }
 
@@ -374,12 +426,28 @@ fn check_leaves(cert: &Certificate, input: &ProofInput) -> Result<(), ProofError
                     return Err(ProofError::LeafMismatch(i));
                 }
             }
+            Leaf::Domain { index, var, values, start, end } => {
+                let Some(ev) = input.domains.get(*index) else {
+                    return Err(ProofError::LeafMismatch(i));
+                };
+                if &ev.var != var || &ev.values != values || ev.start != *start || ev.end != *end {
+                    return Err(ProofError::LeafMismatch(i));
+                }
+            }
+            Leaf::Constraint { index, constraint, start, end } => {
+                let Some(ev) = input.constraints.get(*index) else {
+                    return Err(ProofError::LeafMismatch(i));
+                };
+                if &ev.constraint != constraint || ev.start != *start || ev.end != *end {
+                    return Err(ProofError::LeafMismatch(i));
+                }
+            }
         }
     }
     Ok(())
 }
 
-fn check_nodes(cert: &Certificate) -> Result<(), ProofError> {
+fn check_nodes(cert: &Certificate, input: &ProofInput) -> Result<(), ProofError> {
     let mut depths: Vec<usize> = Vec::with_capacity(cert.nodes.len());
     for (i, node) in cert.nodes.iter().enumerate() {
         let mut depth = 1usize;
@@ -443,9 +511,113 @@ fn check_nodes(cert: &Certificate) -> Result<(), ProofError> {
                     _ => return Err(ProofError::Shape),
                 }
             }
+            RuleId::ConstraintUnique => {
+                if node.premises.len() < 2 {
+                    return Err(ProofError::Arity(node.rule.code()));
+                }
+                let Premise::Leaf(domain_index) = node.premises[0] else {
+                    return Err(ProofError::Shape);
+                };
+                let Leaf::Domain { var, .. } =
+                    cert.leaves.get(domain_index).ok_or(ProofError::PremiseRef)?
+                else {
+                    return Err(ProofError::Shape);
+                };
+                if var != &node.conclusion.subject || node.conclusion.predicate != "value" {
+                    return Err(ProofError::Shape);
+                }
+                let mut cited = Vec::new();
+                for premise in &node.premises[1..] {
+                    let Premise::Leaf(index) = premise else {
+                        return Err(ProofError::Shape);
+                    };
+                    match cert.leaves.get(*index).ok_or(ProofError::PremiseRef)? {
+                        Leaf::Constraint { index, .. } => cited.push(*index),
+                        _ => return Err(ProofError::Shape),
+                    }
+                }
+                cited.sort_unstable();
+                let all: Vec<usize> = (0..input.constraints.len()).collect();
+                if cited != all {
+                    return Err(ProofError::Shape);
+                }
+                let decided = decided_value(input, var).ok_or(ProofError::Shape)?;
+                if decided != node.conclusion.object {
+                    return Err(ProofError::Shape);
+                }
+            }
         }
     }
     Ok(())
+}
+
+/// Independently enumerates the finite-domain evidence and returns the value
+/// of `var` only when every solution agrees on it, at least one solution
+/// exists, and the search is within the pilot bounds (8 variables, domain 4,
+/// 65,536 assignments).
+fn decided_value(input: &ProofInput, var: &str) -> Option<String> {
+    use std::collections::BTreeMap;
+
+    fn walk(
+        vars: &[(&String, &Vec<String>)],
+        at: usize,
+        input: &ProofInput,
+        current: &mut BTreeMap<String, String>,
+        out: &mut Vec<BTreeMap<String, String>>,
+    ) {
+        if at == vars.len() {
+            let value = |name: &str| current.get(name).map(String::as_str);
+            let ok = input.constraints.iter().all(|c| match &c.constraint {
+                ConstraintEvidence::Allowed { var, values } => {
+                    value(var).is_some_and(|v| values.iter().any(|x| x == v))
+                }
+                ConstraintEvidence::Forbidden { var, values } => {
+                    value(var).is_some_and(|v| !values.iter().any(|x| x == v))
+                }
+                ConstraintEvidence::NotEqual { a, b } => value(a) != value(b),
+                ConstraintEvidence::Requires { if_var, if_value, then_var, then_value } => {
+                    value(if_var) != Some(if_value) || value(then_var) == Some(then_value)
+                }
+            });
+            if ok {
+                out.push(current.clone());
+            }
+            return;
+        }
+        let (name, domain) = vars[at];
+        for value in domain {
+            current.insert((*name).clone(), value.clone());
+            walk(vars, at + 1, input, current, out);
+        }
+        current.remove(name);
+    }
+
+    let mut domains: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for domain in &input.domains {
+        match domains.get(&domain.var) {
+            Some(existing) if existing != &domain.values => return None,
+            Some(_) => {}
+            None => {
+                domains.insert(domain.var.clone(), domain.values.clone());
+            }
+        }
+    }
+    if domains.len() > 8 || domains.values().any(|d| d.is_empty() || d.len() > 4) {
+        return None;
+    }
+    let space: usize = domains.values().map(Vec::len).product();
+    if space > 65_536 {
+        return None;
+    }
+    let vars: Vec<(&String, &Vec<String>)> = domains.iter().collect();
+    let mut solutions: Vec<BTreeMap<String, String>> = Vec::new();
+    let mut current = BTreeMap::new();
+    walk(&vars, 0, input, &mut current, &mut solutions);
+    let first = solutions.first()?.get(var)?.clone();
+    solutions
+        .iter()
+        .all(|assignment| assignment.get(var) == Some(&first))
+        .then_some(first)
 }
 
 fn check_result(cert: &Certificate, input: &ProofInput) -> Result<Verified, ProofError> {
@@ -455,14 +627,30 @@ fn check_result(cert: &Certificate, input: &ProofInput) -> Result<Verified, Proo
     if root.conclusion != cert.conclusion {
         return Err(ProofError::Root);
     }
-    if cert.conclusion != input.query {
-        return Err(ProofError::Query);
-    }
     let expected = match root.rule {
-        RuleId::HornImplication => "yes",
-        RuleId::ExplicitNegation => "no",
+        RuleId::HornImplication => {
+            if cert.conclusion != input.query {
+                return Err(ProofError::Query);
+            }
+            "yes".to_string()
+        }
+        RuleId::ExplicitNegation => {
+            if cert.conclusion != input.query {
+                return Err(ProofError::Query);
+            }
+            "no".to_string()
+        }
+        RuleId::ConstraintUnique => {
+            if input.query.subject != cert.conclusion.subject
+                || input.query.predicate != "value"
+                || cert.conclusion.predicate != "value"
+            {
+                return Err(ProofError::Query);
+            }
+            cert.conclusion.object.clone()
+        }
     };
-    if cert.candidate != expected || !input.candidates.iter().any(|c| c == expected) {
+    if cert.candidate != expected || !input.candidates.contains(&expected) {
         return Err(ProofError::Candidate);
     }
     if cert.digest != cert.compute_digest() {
@@ -482,7 +670,9 @@ fn atom_of(premise: Premise, cert: &Certificate) -> Result<Atom, ProofError> {
                     Err(ProofError::NegativePremise)
                 }
             }
-            Leaf::Rule { .. } => Err(ProofError::Shape),
+            Leaf::Rule { .. } | Leaf::Domain { .. } | Leaf::Constraint { .. } => {
+                Err(ProofError::Shape)
+            }
         },
         Premise::Node(i) => {
             cert.nodes.get(i).map(|n| n.conclusion.clone()).ok_or(ProofError::PremiseRef)
@@ -536,6 +726,44 @@ impl ProofBuilder {
         let mut premises = vec![Premise::Leaf(rule_leaf)];
         premises.extend(premise_refs);
         self.nodes.push(ProofNode { rule: RuleId::HornImplication, premises, conclusion });
+        self.nodes.len() - 1
+    }
+
+    /// Adds a finite-domain declaration leaf.
+    pub(crate) fn domain(&mut self, index: usize, ev: &SpannedDomain) -> usize {
+        self.leaves.push(Leaf::Domain {
+            index,
+            var: ev.var.clone(),
+            values: ev.values.clone(),
+            start: ev.start,
+            end: ev.end,
+        });
+        self.leaves.len() - 1
+    }
+
+    /// Adds a finite-domain constraint leaf.
+    pub(crate) fn constraint(&mut self, index: usize, ev: &SpannedConstraint) -> usize {
+        self.leaves.push(Leaf::Constraint {
+            index,
+            constraint: ev.constraint.clone(),
+            start: ev.start,
+            end: ev.end,
+        });
+        self.leaves.len() - 1
+    }
+
+    /// Proves a variable's unique value from a domain leaf and every
+    /// constraint leaf.
+    pub(crate) fn constraint_unique(
+        &mut self,
+        domain_leaf: usize,
+        mut constraint_leaves: Vec<usize>,
+        conclusion: Atom,
+    ) -> usize {
+        constraint_leaves.sort_unstable();
+        let mut premises = vec![Premise::Leaf(domain_leaf)];
+        premises.extend(constraint_leaves.into_iter().map(Premise::Leaf));
+        self.nodes.push(ProofNode { rule: RuleId::ConstraintUnique, premises, conclusion });
         self.nodes.len() - 1
     }
 
@@ -601,6 +829,8 @@ mod tests {
                 relation(1, "b", "supports", "c", true),
             ],
             rules: vec![rule()],
+            domains: Vec::new(),
+            constraints: Vec::new(),
             candidates: vec!["yes".into(), "no".into()],
             query: atom("a", "implies", "c"),
         }
@@ -740,5 +970,80 @@ mod tests {
         b.negation(leaf, atom("a", "implies", "c"));
         let cert = b.finish("no".into()).expect("certificate");
         assert_eq!(verify(&cert, &inp), Err(ProofError::Shape));
+    }
+
+    fn finite_input() -> ProofInput {
+        use crate::facts::{ConstraintEvidence, SpannedConstraint, SpannedDomain};
+
+        ProofInput {
+            relations: Vec::new(),
+            rules: Vec::new(),
+            domains: vec![SpannedDomain {
+                var: "v0".into(),
+                values: vec!["red".into(), "blue".into()],
+                start: 0,
+                end: 20,
+            }],
+            constraints: vec![
+                SpannedConstraint {
+                    constraint: ConstraintEvidence::Allowed {
+                        var: "v0".into(),
+                        values: vec!["red".into(), "blue".into()],
+                    },
+                    start: 22,
+                    end: 45,
+                },
+                SpannedConstraint {
+                    constraint: ConstraintEvidence::Forbidden {
+                        var: "v0".into(),
+                        values: vec!["blue".into()],
+                    },
+                    start: 47,
+                    end: 65,
+                },
+            ],
+            candidates: vec!["red".into(), "blue".into()],
+            query: atom("v0", "value", ""),
+        }
+    }
+
+    fn constraint_cert(value: &str, cite_all: bool) -> Certificate {
+        let input = finite_input();
+        let mut b = ProofBuilder::default();
+        let d = b.domain(0, &input.domains[0]);
+        let c0 = b.constraint(0, &input.constraints[0]);
+        let mut cited = vec![c0];
+        if cite_all {
+            cited.push(b.constraint(1, &input.constraints[1]));
+        }
+        b.constraint_unique(d, cited, atom("v0", "value", value));
+        b.finish(value.into()).expect("certificate")
+    }
+
+    #[test]
+    fn constraint_unique_proof_verifies() {
+        let input = finite_input();
+        let verified = verify(&constraint_cert("red", true), &input).expect("valid");
+        assert_eq!(verified.answer, "red");
+    }
+
+    #[test]
+    fn constraint_mutations_are_rejected() {
+        let input = finite_input();
+        // Wrong claimed value: the unique assignment is red.
+        assert_eq!(verify(&constraint_cert("blue", true), &input), Err(ProofError::Shape));
+        // Not every constraint cited.
+        assert_eq!(verify(&constraint_cert("red", false), &input), Err(ProofError::Shape));
+        // Removing evidence invalidates the cited leaf.
+        let mut ambiguous = input.clone();
+        ambiguous.constraints.pop();
+        assert!(matches!(
+            verify(&constraint_cert("red", true), &ambiguous),
+            Err(ProofError::LeafMismatch(_))
+        ));
+        // A value outside the ballot is rejected.
+        let mut narrow = input;
+        narrow.candidates = vec!["blue".into()];
+        assert_eq!(verify(&constraint_cert("red", true), &narrow), Err(ProofError::Candidate));
     }
 }
