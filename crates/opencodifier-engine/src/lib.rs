@@ -128,6 +128,7 @@ pub mod ladder_fit;
 pub mod lexical;
 pub mod narrowing;
 pub mod optimize;
+mod proof;
 pub mod relational;
 pub mod report;
 pub mod rerank;

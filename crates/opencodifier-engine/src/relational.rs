@@ -38,7 +38,10 @@ use opencodifier_core::{
 
 use crate::classifier::{Classifier, LexicalClassifier};
 use crate::error::EngineError;
-use crate::facts::{Health, RelationalFact, Timestamp, extract};
+use crate::facts::{
+    EvidenceAtom, Health, RelationalFact, Timestamp, extract, extract_horn_evidence,
+};
+use crate::proof::{Premise, ProofBuilder, ProofInput, verify};
 
 /// A classifier that answers what it can prove and delegates the rest.
 #[derive(Debug)]
@@ -70,21 +73,25 @@ impl RelationalSolver {
     /// single candidate; a lone dissent or any ambiguity means no proof.
     fn prove(question: &ChoiceQuestion, state: &State) -> Option<String> {
         let facts = extract(state.text());
-        if facts.is_empty() {
-            return None;
-        }
         let candidates: Vec<&str> =
             question.candidates().iter().map(Candidate::id).map(CandidateId::as_str).collect();
-        let proven: Vec<String> = [
-            root_cause(&facts, &candidates),
-            healthiest(&facts, &candidates),
-            first_restored(&facts, &candidates),
-            soonest_deadline(&facts, &candidates),
-            most_recent_event(&facts, &candidates),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
+        let mut proven: Vec<String> = Vec::new();
+        if !facts.is_empty() {
+            proven.extend(
+                [
+                    root_cause(&facts, &candidates),
+                    healthiest(&facts, &candidates),
+                    first_restored(&facts, &candidates),
+                    soonest_deadline(&facts, &candidates),
+                    most_recent_event(&facts, &candidates),
+                ]
+                .into_iter()
+                .flatten(),
+            );
+        }
+        if let Some(answer) = horn_implication(question, state) {
+            proven.push(answer);
+        }
         let first = proven.first()?;
         proven.iter().all(|answer| answer == first).then(|| first.clone())
     }
@@ -123,6 +130,143 @@ impl Classifier for RelationalSolver {
     fn model_id(&self) -> &str {
         &self.model_id
     }
+}
+
+/// A derivation recorded while forward-chaining, rebuilt into a minimal
+/// certificate afterwards (only the ancestors of the proved atom).
+#[derive(Debug, Clone)]
+enum Derivation {
+    /// A stated positive relation, by extractor index.
+    Fact(usize),
+    /// A rule application, by rule index, over premise derivations.
+    Rule {
+        /// Rule index in the private extractor sequence.
+        rule: usize,
+        /// Derivations of the rule's premises, in the rule's order.
+        premises: Vec<Self>,
+    },
+}
+
+/// Rebuilds `derivation` into `builder`, returning the premise that
+/// proves it. The resulting certificate's last node is the root.
+fn emit(
+    builder: &mut ProofBuilder,
+    derivation: &Derivation,
+    relations: &[crate::facts::SpannedRelation],
+    rules: &[crate::facts::SpannedRule],
+) -> Option<Premise> {
+    match derivation {
+        Derivation::Fact(index) => {
+            let relation = relations.get(*index)?;
+            Some(Premise::Leaf(builder.relation(*index, relation)))
+        }
+        Derivation::Rule { rule, premises } => {
+            let rule_evidence = rules.get(*rule)?;
+            let proved: Option<Vec<Premise>> =
+                premises.iter().map(|premise| emit(builder, premise, relations, rules)).collect();
+            let proved = proved?;
+            let leaf = builder.rule(*rule, rule_evidence);
+            Some(Premise::Node(builder.horn(leaf, proved, rule_evidence.conclusion.clone())))
+        }
+    }
+}
+
+/// Horn implication: forward-chains the private rule evidence and answers
+/// only from a certificate the independent verifier accepts.
+///
+/// The queried atom is selected from the question text: exactly two
+/// distinct entity names must occur there, in order. A derived target
+/// that is also explicitly denied anywhere delegates, as do ambiguity,
+/// a proof outside the ballot and a failed verification.
+fn horn_implication(question: &ChoiceQuestion, state: &State) -> Option<String> {
+    let (relations, rules) = extract_horn_evidence(state.text());
+    if relations.is_empty() && rules.is_empty() {
+        return None;
+    }
+    let mut names: BTreeSet<&str> = BTreeSet::new();
+    for relation in &relations {
+        names.insert(relation.atom.subject.as_str());
+        names.insert(relation.atom.object.as_str());
+    }
+    for rule in &rules {
+        for premise in &rule.premises {
+            names.insert(premise.subject.as_str());
+            names.insert(premise.object.as_str());
+        }
+        names.insert(rule.conclusion.subject.as_str());
+        names.insert(rule.conclusion.object.as_str());
+    }
+    let mentioned = question_entities(question.text(), &names);
+    let [subject, object] = mentioned.as_slice() else {
+        return None;
+    };
+    let target = EvidenceAtom::new(subject.clone(), "implies", object.clone());
+
+    let mut derived: BTreeMap<EvidenceAtom, Derivation> = BTreeMap::new();
+    let mut denied: BTreeMap<EvidenceAtom, usize> = BTreeMap::new();
+    for (index, relation) in relations.iter().enumerate() {
+        if relation.positive {
+            derived.entry(relation.atom.clone()).or_insert(Derivation::Fact(index));
+        } else {
+            denied.entry(relation.atom.clone()).or_insert(index);
+        }
+    }
+    let cap = relations.len() + rules.len() + 8;
+    for _ in 0..cap {
+        let mut changed = false;
+        for (index, rule) in rules.iter().enumerate() {
+            if derived.contains_key(&rule.conclusion) {
+                continue;
+            }
+            let premises: Option<Vec<Derivation>> =
+                rule.premises.iter().map(|atom| derived.get(atom).cloned()).collect();
+            let Some(premises) = premises else { continue };
+            derived.insert(rule.conclusion.clone(), Derivation::Rule { rule: index, premises });
+            changed = true;
+        }
+        if !changed {
+            break;
+        }
+    }
+    // Unresolved positive/negative conflict anywhere delegates: a unique
+    // proof must not be manufactured beside a contradiction.
+    if denied.keys().any(|atom| derived.contains_key(atom)) {
+        return None;
+    }
+    let input = ProofInput {
+        relations,
+        rules,
+        candidates: question.candidates().iter().map(|c| c.id().as_str().to_string()).collect(),
+        query: target.clone(),
+    };
+    if let Some(proof) = derived.get(&target) {
+        let mut builder = ProofBuilder::default();
+        emit(&mut builder, proof, &input.relations, &input.rules)?;
+        let certificate = builder.finish("yes".into())?;
+        verify(&certificate, &input).ok()?;
+        return Some("yes".into());
+    }
+    let index = *denied.get(&target)?;
+    let mut builder = ProofBuilder::default();
+    let leaf = builder.relation(index, &input.relations[index]);
+    builder.negation(leaf, target);
+    let certificate = builder.finish("no".into())?;
+    verify(&certificate, &input).ok()?;
+    Some("no".into())
+}
+
+/// Entity names mentioned in `text`, in order, deduplicated.
+fn question_entities(text: &str, names: &BTreeSet<&str>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for token in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-')) {
+        if token.is_empty() || !names.contains(token) {
+            continue;
+        }
+        if !out.iter().any(|name| name == token) {
+            out.push(token.to_string());
+        }
+    }
+    out
 }
 
 /// The single member of a single-element list, as an owned string.
@@ -572,5 +716,91 @@ mod tests {
         assert!(bare.top().probability < 1.0);
         assert_eq!(wrapped.top().key, "auth");
         assert_eq!(wrapped.top().probability, 1.0);
+    }
+
+    fn horn_choice(text: &str, candidates: &[&str]) -> ChoiceQuestion {
+        ChoiceQuestion::new(
+            "q",
+            text,
+            candidates
+                .iter()
+                .map(|name| Candidate::new((*name).to_owned(), (*name).to_owned()))
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap(),
+        )
+        .unwrap()
+    }
+
+    fn horn_decide(solver: &RelationalSolver, text: &str, candidates: &[&str]) -> Distribution {
+        let question = horn_choice("Does a imply c?", candidates);
+        solver.decide(&State::from_text(text), &DecisionQuestion::Choice(question)).unwrap()
+    }
+
+    #[test]
+    fn proves_horn_implication_through_the_verifier() {
+        let solver = RelationalSolver::lexical();
+        let text = "a supports b. b supports c. \
+                    if a supports b and b supports c then a implies c.";
+        let distribution = horn_decide(&solver, text, &["yes", "no"]);
+        assert_eq!(distribution.top().key, "yes");
+        assert_eq!(distribution.top().probability, 1.0);
+    }
+
+    #[test]
+    fn proves_explicit_negation_only_without_a_positive_derivation() {
+        let solver = RelationalSolver::lexical();
+        let text = "a supports b. it is not the case that a implies c.";
+        let distribution = horn_decide(&solver, text, &["yes", "no"]);
+        assert_eq!(distribution.top().key, "no");
+        assert_eq!(distribution.top().probability, 1.0);
+    }
+
+    #[test]
+    fn horn_conflict_missing_premise_and_out_of_ballot_delegate() {
+        let solver = RelationalSolver::lexical();
+        let conflict = "a supports b. b supports c. \
+                        it is not the case that a implies c. \
+                        if a supports b and b supports c then a implies c.";
+        assert!(horn_decide(&solver, conflict, &["yes", "no"]).top().probability < 1.0);
+
+        let missing = "a supports b. \
+                       if a supports b and b supports c then a implies c.";
+        assert!(horn_decide(&solver, missing, &["yes", "no"]).top().probability < 1.0);
+
+        let proved = "a supports b. b supports c. \
+                      if a supports b and b supports c then a implies c.";
+        // The proved answer is not on the ballot: delegate, never remap.
+        assert!(horn_decide(&solver, proved, &["maybe", "no"]).top().probability < 1.0);
+    }
+
+    #[test]
+    fn horn_cyclic_rules_terminate() {
+        let solver = RelationalSolver::lexical();
+        let text = "a supports b. \
+                    if a supports b then a implies c. \
+                    if a implies c then a implies b. \
+                    if a implies b then a implies c.";
+        let distribution = horn_decide(&solver, text, &["yes", "no"]);
+        assert_eq!(distribution.top().key, "yes");
+        assert_eq!(distribution.top().probability, 1.0);
+    }
+
+    #[test]
+    fn horn_hold_invariance_and_flip_sensitivity() {
+        let solver = RelationalSolver::lexical();
+        let base = "a supports b. b supports c. \
+                    if a supports b and b supports c then a implies c.";
+        let hold = "b supports c. a supports b. \
+                    if a supports b and b supports c then a implies c.";
+        let base_dist = horn_decide(&solver, base, &["yes", "no"]);
+        let hold_dist = horn_decide(&solver, hold, &["yes", "no"]);
+        assert_eq!(base_dist.top().key, hold_dist.top().key);
+
+        let flip = "a supports b. it is not the case that b supports c. \
+                    it is not the case that a implies c. \
+                    if a supports b and b supports c then a implies c.";
+        let flip_dist = horn_decide(&solver, flip, &["yes", "no"]);
+        assert_eq!(flip_dist.top().key, "no");
+        assert_eq!(flip_dist.top().probability, 1.0);
     }
 }
