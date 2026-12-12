@@ -166,6 +166,10 @@ are broken into sections — read top-down only as deep as you need.
 - [`docs/TRAINING.md`](docs/TRAINING.md) — the training record: arms,
   recipes, falsified levers.
 
+**Experimental work**
+
+- [Conceptual Reasoning Experiment](docs/experiments/conceptual-reasoning/README.md) — proof-centered, code-first reasoning, benchmark specification, Lean-inspired verification, and agent handoff. Experimental branch; not production policy.
+
 **Planning archive** (point-in-time, kept for provenance — not live
 policy): [`docs/planning/`](docs/planning/), including the
 [Vulkan 4B probe](docs/planning/vulkan-4b-probe-2026-10-26.md) no-go
