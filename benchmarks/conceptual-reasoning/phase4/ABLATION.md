@@ -71,3 +71,26 @@ host blocks a single workspace-wide `cargo test --workspace` invocation
 The pilot is a development set small enough for schema validation, not a
 confirmatory sample. The confirmatory decision belongs to Phase 5 under the
 pre-registered protocol.
+
+## A6: adding the finite-constraints operator
+
+A6 = A5 + `ConstraintUnique` (private finite-domain evidence; the verifier
+independently enumerates the bounded space and accepts only when every
+solution agrees on the queried variable).
+
+| metric | A0 | A5 | A6 |
+|---|---:|---:|---:|
+| overall proven accuracy | 0.5417 | 0.7917 | **0.9653** |
+| polarity_implication | 0.250 | 1.000 | 1.000 |
+| finite_constraints | 0.479 | 0.479 | **1.000** |
+| relation_composition | 0.896 | 0.896 | 0.896 |
+| false acceptance | 5 | 5 | 5 |
+| latency p50 / p95 | 1.17 / 1.52 ms | 1.15 / 1.41 ms | 1.20 / 1.51 ms |
+| determinism | 180/180 | 180/180 | 180/180 |
+
+Release binary `cdc22c6d…`. The first implementation required a unique
+*complete assignment* and missed cases where the oracle proves one variable
+while other variables remain free; aligning the verifier with the oracle's
+queried-variable semantics moved constraints from 0.854 to 1.000 on the
+pilot. A6 now improves two pilot families, which changes the promotion
+question; the amended confirmatory run decides it.
