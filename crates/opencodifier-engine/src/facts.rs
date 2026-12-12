@@ -507,10 +507,7 @@ pub(crate) fn extract_constraint_evidence(
             && let Some(values) = values(3)
         {
             constraints.push(SpannedConstraint {
-                constraint: ConstraintEvidence::Forbidden {
-                    var: tokens[0].clone(),
-                    values,
-                },
+                constraint: ConstraintEvidence::Forbidden { var: tokens[0].clone(), values },
                 start,
                 end,
             });
@@ -557,6 +554,36 @@ pub(crate) fn extract_constraint_evidence(
         }
     }
     (domains, constraints)
+}
+
+/// Extracts `X depends on Y` sentences with byte spans for the private
+/// reachability proof path. Closed and private; the public contract is
+/// unchanged.
+pub(crate) fn extract_dependency_evidence(text: &str) -> Vec<SpannedRelation> {
+    let mut out = Vec::new();
+    for (offset, sentence) in sentences(text) {
+        let Some(tokens) = normalize(sentence) else {
+            continue;
+        };
+        let positive = tokens.len() == 4
+            && tokens[1].eq_ignore_ascii_case("depends")
+            && tokens[2].eq_ignore_ascii_case("on");
+        let negative = tokens.len() == 6
+            && tokens[1].eq_ignore_ascii_case("does")
+            && tokens[2].eq_ignore_ascii_case("not")
+            && tokens[3].eq_ignore_ascii_case("depend")
+            && tokens[4].eq_ignore_ascii_case("on");
+        if (positive || negative) && is_name(&tokens[0]) && is_name(&tokens[tokens.len() - 1]) {
+            let leading = sentence.len() - sentence.trim_start().len();
+            out.push(SpannedRelation {
+                atom: EvidenceAtom::new(&tokens[0], "depends_on", &tokens[tokens.len() - 1]),
+                positive,
+                start: offset + leading,
+                end: offset + sentence.trim_end().len(),
+            });
+        }
+    }
+    out
 }
 
 /// Extracts private Horn evidence: relation sentences (`X supports Y`,

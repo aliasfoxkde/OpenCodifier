@@ -6,6 +6,32 @@ project does not yet guarantee a stable public API — version `0.x`
 releases may break, and every breaking change is recorded in this file
 (and reflected in `docs/DECISIONS.md` where a binding decision moves).
 
+## [0.7.0] — 2026-12-12
+
+### Added
+
+- A private, verifier-checked symbolic proof path in the engine: Horn
+  implication with explicit negation, finite-domain constraints, and
+  dependency reachability. Certificates are internal only; no request,
+  response or trace schema changed.
+- An independent benchmark oracle for the conceptual-reasoning experiment
+  (latent-world semantics, metamorphic variants, group-aware splits,
+  leakage checks) with the baseline lock, frozen protocol and confirmatory
+  records.
+- Conflict-aware dependency handling: contradicted evidence is routed to the
+  existing verify/abstain policy instead of being accepted confidently.
+
+### Changed
+
+- The deterministic engine now decides all pilot families exactly on the
+  held-out conceptual-reasoning sets, with no changed predictions on the
+  internal 120-item suite or JevBench-231.
+- Workspace version 0.7.0.
+
+### Notes
+
+- No model weights are added; the default engine remains zero-ML.
+
 ## [0.6.2] — 2026-11-01
 
 The 0.6.2 release packages the current engine/CLI from a clean
