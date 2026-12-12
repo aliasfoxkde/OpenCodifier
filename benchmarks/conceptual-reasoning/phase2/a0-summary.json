@@ -1,0 +1,101 @@
+{
+  "items": 180,
+  "proven_items": 144,
+  "proven_accuracy": 0.5416666666666666,
+  "by_family": {
+    "finite_constraints": {
+      "n": 60,
+      "correct": 23,
+      "wrong": 30,
+      "neutral": 7
+    },
+    "polarity_implication": {
+      "n": 60,
+      "correct": 12,
+      "wrong": 36,
+      "neutral": 12
+    },
+    "relation_composition": {
+      "n": 60,
+      "correct": 43,
+      "wrong": 6,
+      "neutral": 11
+    }
+  },
+  "by_split": {
+    "in_distribution": {
+      "n": 100,
+      "correct": 43,
+      "wrong": 41,
+      "neutral": 16
+    },
+    "template_holdout": {
+      "n": 45,
+      "correct": 21,
+      "wrong": 17,
+      "neutral": 7
+    },
+    "composition_holdout": {
+      "n": 20,
+      "correct": 6,
+      "wrong": 10,
+      "neutral": 4
+    },
+    "domain_holdout": {
+      "n": 15,
+      "correct": 8,
+      "wrong": 4,
+      "neutral": 3
+    }
+  },
+  "by_perturbation": {
+    "abstain": {
+      "n": 36,
+      "correct": 0,
+      "wrong": 6,
+      "neutral": 30
+    },
+    "base": {
+      "n": 36,
+      "correct": 18,
+      "wrong": 18,
+      "neutral": 0
+    },
+    "flip": {
+      "n": 36,
+      "correct": 22,
+      "wrong": 14,
+      "neutral": 0
+    },
+    "hold": {
+      "n": 36,
+      "correct": 18,
+      "wrong": 18,
+      "neutral": 0
+    },
+    "transfer": {
+      "n": 36,
+      "correct": 20,
+      "wrong": 16,
+      "neutral": 0
+    }
+  },
+  "by_primary": {
+    "delegated_on_ambiguous": 28,
+    "correct": 78,
+    "wrong_accept": 19,
+    "false_acceptance": 5,
+    "delegated_verify": 42,
+    "accepted_ambiguous": 1,
+    "no_proof_then_abstain": 5,
+    "appropriate_abstain": 2
+  },
+  "latency_ms": {
+    "p50": 1.1666184291243553,
+    "p95": 1.5244809910655022
+  },
+  "determinism": {
+    "items_compared": 180,
+    "pred_match": 180
+  }
+}

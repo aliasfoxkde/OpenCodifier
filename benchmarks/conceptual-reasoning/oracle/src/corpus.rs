@@ -23,7 +23,7 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// Oracle semantics version.
 pub const ORACLE_VERSION: &str = "cr-oracle-v1";
 /// Generator version.
-pub const GENERATOR_VERSION: &str = "cr-gen-v1";
+pub const GENERATOR_VERSION: &str = "cr-gen-v2";
 /// Default generation seed (the experiment date).
 pub const DEFAULT_SEED: u64 = 20_261_212;
 
@@ -627,6 +627,7 @@ fn relation_base(
             conclusion: Atom::new(&a, "depends_on", &c),
         });
     }
+    rng.shuffle(&mut world.facts);
     world.renumber_facts();
     let mut candidates = vec![candidate(&d), candidate(&iso1), candidate(&iso2)];
     if template == "dependency-cross-link-v1" {
@@ -649,7 +650,7 @@ fn relation_base(
 }
 
 fn polarity_base(rng: &mut Rng, domain: &Domain, template: &str, composition: bool) -> Option<Scenario> {
-    let names = take_names(domain, 4, rng);
+    let names = take_names(domain, 5, rng);
     let (a, b, c, d) = (
         names[0].clone(),
         names[1].clone(),
@@ -690,7 +691,15 @@ fn polarity_base(rng: &mut Rng, domain: &Domain, template: &str, composition: bo
             ],
             conclusion: Atom::new(&a, "implies", &d),
         });
+    } else if rng.below(2) == 0 {
+        let noisy = *rng.pick(&["mentions", "tracks", "logs"]);
+        world.facts.push(Fact {
+            id: String::new(),
+            atom: Atom::new(&d, noisy, &a),
+            polarity: Polarity::Positive,
+        });
     }
+    rng.shuffle(&mut world.facts);
     world.renumber_facts();
     let target = if composition { d } else { c };
     let mut scenario = Scenario {
@@ -729,7 +738,7 @@ fn constraint_base(
     world.entities = vec!["board".into()];
     // Variable names and the queried domain rotate per group so distinct
     // scenarios cannot collapse to the same state text.
-    let prefix = *rng.pick(&["v", "w", "u", "k"]);
+    let prefix = *rng.pick(&["v", "w", "u", "k", "p", "q", "m", "n", "s", "t"]);
     let var0 = format!("{prefix}0");
     let var1 = format!("{prefix}1");
     let var2 = format!("{prefix}2");
@@ -770,19 +779,47 @@ fn constraint_base(
         },
     ];
     if template == "finite-requires-v1" {
-        world.constraints.push(Constraint::Requires {
-            if_var: var2.clone(),
-            if_value: "x".into(),
-            then_var: var1.clone(),
-            then_value: "one".into(),
-        });
+        if rng.below(2) == 0 {
+            world.constraints.push(Constraint::Requires {
+                if_var: var2.clone(),
+                if_value: "x".into(),
+                then_var: var1.clone(),
+                then_value: "one".into(),
+            });
+        } else {
+            world.constraints.push(Constraint::Requires {
+                if_var: var0.clone(),
+                if_value: v0.clone(),
+                then_var: var2.clone(),
+                then_value: "x".into(),
+            });
+        }
     }
     if composition {
-        world.constraints.push(Constraint::NotEqual {
-            a: var0.clone(),
-            b: var1.clone(),
+        if rng.below(2) == 0 {
+            world.constraints.push(Constraint::NotEqual {
+                a: var0.clone(),
+                b: var1.clone(),
+            });
+        } else {
+            world.constraints.push(Constraint::NotEqual {
+                a: var1.clone(),
+                b: var2.clone(),
+            });
+        }
+    }
+    // Inert pinned variables raise the scenario diversity without changing
+    // the queried variable's solution set.
+    for slot in 0..rng.below(3) {
+        let name = format!("{prefix}{}n", slot + 3);
+        let value = values[rng.below(values.len())].to_string();
+        world.variables.insert(name.clone(), vec![value.clone()]);
+        world.constraints.push(Constraint::Allowed {
+            var: name,
+            values: vec![value],
         });
     }
+    rng.shuffle(&mut world.constraints);
     let mut candidates: Vec<Candidate> = world.variables[&var0]
         .iter()
         .map(|v| candidate(v))

@@ -5,14 +5,14 @@ Pilot generated 2026-12-12 from `experimental/conceptual-reasoning-impl`.
 | field | value |
 |---|---|
 | oracle | `cr-oracle-v1` (`benchmarks/conceptual-reasoning/oracle`, standalone workspace) |
-| generator | `cr-gen-v1` |
+| generator | `cr-gen-v2` |
 | schema | 1 |
 | seed | 20261212 |
 | groups per family | 12 |
 | command | `cargo run --bin oracle-gen -- --out-dir ../pilot` (from `oracle/`) |
 | records | 180 |
-| `pilot.jsonl` sha256 | `c2c728b0f61bbd9a031a93e4fd62283f854304cc684d2ad16f3eccd6dcba0782` |
-| manifest `output_sha256` | `c2c728b0f61bbd9a031a93e4fd62283f854304cc684d2ad16f3eccd6dcba0782` (matches the file) |
+| `pilot.jsonl` sha256 | `406d96bcdd9d5cbfdb8a67d3960cdc7204ac933d6dd887f43a38d51138fde76c` |
+| manifest `output_sha256` | `406d96bcdd9d5cbfdb8a67d3960cdc7204ac933d6dd887f43a38d51138fde76c` (matches the file) |
 
 ## Counts
 
@@ -20,8 +20,8 @@ Pilot generated 2026-12-12 from `experimental/conceptual-reasoning-impl`.
 |---|---|
 | family | relation_composition 60, polarity_implication 60, finite_constraints 60 |
 | perturbation | base 36, flip 36, hold 36, transfer 36, abstain 36 |
-| split | in_distribution 100, template_holdout 30, composition_holdout 40, domain_holdout 10 |
-| outcome | proven 144, tie 12, conflict 9, inconsistent 5, unknown 10 |
+| split | in_distribution 100, template_holdout 45, composition_holdout 20, domain_holdout 15 |
+| outcome | proven 144, tie 10, conflict 13, inconsistent 8, unknown 5 |
 | scenario groups | 36 (12 per family) |
 
 ## Leakage checks
@@ -50,32 +50,32 @@ emitted, and rejection never consults production code.
 
 | family | variant | record | oracle label | review note |
 |---|---|---|---|---|
-| relation | base | `cr-v1-rel-0000-base` | proven `search` | chain `payments→shipping→billing→search→payments` (cycle); witness path stops at `search`; other candidates unreachable |
-| relation | flip | `cr-v1-rel-0000-flip` | proven `dispatch` | one chain edge retargeted; answer moves and stays unique |
-| relation | hold | `cr-v1-rel-0000-hold` | proven `gateway` | entities renamed consistently, facts reordered, one fact duplicated, one irrelevant edge added; question re-rendered with renamed source |
-| relation | transfer | `cr-v1-rel-0000-transfer` | proven `claims` | same structure under the alternate domain vocabulary |
-| relation | abstain | `cr-v1-rel-0000-abstain` | tie `dispatch`, `search` | a second candidate becomes reachable: genuine tie, not a guess |
+| relation | base | `cr-v1-rel-0000-base` | proven `search` | 4-cycle `payments→shipping→billing→search→payments`; witness path stops at `search`; other candidates unreachable |
+| relation | flip | `cr-v1-rel-0000-flip` | proven `dispatch` | one edge retargeted; answer moves and stays unique |
+| relation | hold | `cr-v1-rel-0000-hold` | proven `catalog` | consistent rename, reordered facts, one duplicated fact, one irrelevant edge; question re-rendered with the renamed source |
+| relation | transfer | `cr-v1-rel-0000-transfer` | proven `people` | same structure under the alternate domain vocabulary |
+| relation | abstain | `cr-v1-rel-0000-abstain` | tie `dispatch`, `search` | a second candidate becomes reachable: genuine tie |
 | polarity | base | `cr-v1-pol-0000-base` | proven `yes` | one Horn rule fires over two positive premises |
-| polarity | flip | `cr-v1-pol-0000-flip` | proven `no` | premise turned negative and conclusion explicitly denied; rule no longer fires |
-| polarity | hold | `cr-v1-pol-0000-hold` | proven `yes` | consistent rename + reorder + duplicate + irrelevant rule |
-| polarity | abstain | `cr-v1-pol-0000-abstain` | conflict | explicit negative conclusion beside a firing rule |
-| polarity | abstain | `cr-v1-pol-0001-abstain` | unknown | a premise removed; absence never becomes negation |
-| constraints | base | `cr-v1-fin-0000-base` | proven `teal` | unique assignment `{k0:teal,k1:one,k2:x}`; every constraint checked |
+| polarity | flip | `cr-v1-pol-0000-flip` | proven `no` | premise turned negative and conclusion explicitly denied; the rule no longer fires |
+| polarity | hold | `cr-v1-pol-0000-hold` | proven `yes` | rename + reorder + duplicate + irrelevant rule |
+| polarity | abstain | `cr-v1-pol-0000-abstain` | unknown | a premise is missing; absence never becomes negation |
+| polarity | abstain | `cr-v1-pol-0001-abstain` | unknown | rule premises absent; an irrelevant fact does not change that |
+| constraints | base | `cr-v1-fin-0000-base` | proven `teal` | unique assignment; every constraint checked by enumeration |
 | constraints | flip | `cr-v1-fin-0000-flip` | proven `amber` | exclusion retargeted; unique answer changes |
 | constraints | hold | `cr-v1-fin-0000-hold` | proven `teal` | duplicated and reordered constraints; answer unchanged |
 | constraints | abstain | `cr-v1-fin-0000-abstain` | inconsistent | the queried domain is entirely excluded |
-| constraints | abstain | `cr-v1-fin-0001-abstain` | tie `blue`, `crimson` | exclusion dropped: two values remain possible |
+| constraints | abstain | `cr-v1-fin-0001-abstain` | inconsistent | domain exclusion contradicts the stated domain |
 
 Witnesses were checked against the state text by hand for the base records
-above: relation paths are edges present in the text; Horn derivations cite the
-rule and the leaf facts; constraint assignments satisfy every stated
+above: relation paths are edges present in the text; Horn derivations cite
+the rule and the leaf facts; constraint assignments satisfy every stated
 constraint.
 
 ## Limits
 
 - This pilot is sized for schema, oracle and renderer validation, **not** for
-  accuracy claims or statistical power. No confirmatory endpoint is evaluated
-  here.
+  accuracy claims or statistical power. No confirmatory endpoint is
+  evaluated here.
 - Oracle semantics are implemented once, in this crate. Independence reduces
   common-mode error; it does not make the oracle infallible.
 - Production performance never filtered the pilot: all 180 records are

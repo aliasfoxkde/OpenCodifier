@@ -1,0 +1,23 @@
+{
+  "protocol_frozen": "2026-12-12",
+  "generator": {
+    "schema_version": 1,
+    "oracle_version": "cr-oracle-v1",
+    "generator_version": "cr-gen-v2"
+  },
+  "seed": 20261213,
+  "groups_per_family": 1800,
+  "records": 27000,
+  "groups": 5400,
+  "by_split": {
+    "in_distribution": 15050,
+    "template_holdout": 4140,
+    "composition_holdout": 5050,
+    "domain_holdout": 2760
+  },
+  "composition_holdout_groups": 1010,
+  "pilot_jsonl_sha256": "90493ca1b13af51bc94e07c6059e3d637752a44089f30f4d76e424ba6b1b192a",
+  "manifest_sha256": "10af94bb2a3b8c422753fb410a5528cc288d4c107b2a89470220ffeb6f195582",
+  "location": "/nas/Temp/work/oc-conceptual-reasoning/confirmatory",
+  "blindness": "held-out, not blind: no independent seed custodian; not opened for tuning before candidate freeze"
+}

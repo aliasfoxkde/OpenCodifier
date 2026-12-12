@@ -124,36 +124,41 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 2 — Benchmark design and power analysis
 
 ### CR-200 — Implement baseline evaluation adapter
-- [ ] Run A0 on inference-only and end-to-end tracks wherever internal APIs support the test.
-- [ ] Keep adapters out of public API.
-- [ ] Preserve existing classifier delegation and decision policy.
+- [x] Run A0 on inference-only and end-to-end tracks wherever internal APIs support the test.
+- [x] Keep adapters out of public API.
+- [x] Preserve existing classifier delegation and decision policy.
 - **Accept:** per-scenario/per-group outputs with deterministic replay.
+- **Evidence:** benchmarks/conceptual-reasoning/adapter/run_a0.py drives the unmodified `serve` `/v1/decide` policy over all 180 pilot records, twice each: replay 180/180 predictions, p50 1.17 ms. Inference-only Track A is not supported by A0 (the solver always re-extracts from text; no typed-fact seam exists) and is documented in phase2/REPORT.md §1 rather than forced through a new public API.
 
 ### CR-201 — Add error taxonomy
-- [ ] Classify extraction, normalization, question scope, inference, proof, candidate, delegation and policy errors.
-- [ ] Record bounded execution facts, not generated chain-of-thought.
-- [ ] Distinguish no proof, invalid proof, delegated guess, verify, abstain and accepted result.
+- [x] Classify extraction, normalization, question scope, inference, proof, candidate, delegation and policy errors.
+- [x] Record bounded execution facts, not generated chain-of-thought.
+- [x] Distinguish no proof, invalid proof, delegated guess, verify, abstain and accepted result.
 - **Accept:** representative failures have a primary cause and optional contributing causes.
+- **Evidence:** phase2/REPORT.md §3 and a0-summary.json `by_primary`: correct 78, delegated_verify 42, no_proof_then_abstain 5, wrong_accept 19, delegated_on_ambiguous 28, false_acceptance 5, accepted_ambiguous 1, appropriate_abstain 2. Extraction/normalization cannot be attributed at A0 (no facts surface); recorded as a limitation.
 
 ### CR-202 — Run development comparison
-- [ ] Run A0 on development data.
-- [ ] Measure paired disagreement and baseline errors.
-- [ ] Select the actual family gap to target.
+- [x] Run A0 on development data.
+- [x] Measure paired disagreement and baseline errors.
+- [x] Select the actual family gap to target.
 - **Accept:** no operator expansion without a measured failure class.
+- **Evidence:** A0 on the pilot: proven accuracy 0.5417 (78/144); per family relation 0.896, polarity 0.250, constraints 0.479. polarity_implication selected (phase2/REPORT.md §4): 0.250 with 36 wrong outcomes among 48 proven items.
 
 ### CR-203 — Pre-register statistical protocol
-- [ ] Choose one primary endpoint and primary comparison.
-- [ ] Set the minimum practically important effect; +8 pp is an initial target, not a power calculation.
-- [ ] Calculate sample size using paired group-level outcomes for 80% power and two-sided alpha 0.05.
-- [ ] Preselect paired test/bootstrap and multiple-comparison handling.
-- [ ] Lock sample size, metric, CI method, seeds and stop criteria.
+- [x] Choose one primary endpoint and primary comparison.
+- [x] Set the minimum practically important effect; +8 pp is an initial target, not a power calculation.
+- [x] Calculate sample size using paired group-level outcomes for 80% power and two-sided alpha 0.05.
+- [x] Preselect paired test/bootstrap and multiple-comparison handling.
+- [x] Lock sample size, metric, CI method, seeds and stop criteria.
 - **Accept:** protocol is frozen before confirmatory test access.
+- **Evidence:** phase2/REPORT.md §5–6: McNemar-based sizing (p10=0.12, p01=0.20, δ=0.08 → 393 groups, locked ≥400), primary endpoint composition-held-out final decision accuracy, group bootstrap CI + exact McNemar sensitivity, +8 pp locked, secondary claims exploratory, stop rules and held-out-not-blind statement frozen before confirmatory access.
 
 ### CR-204 — Freeze confirmatory split
-- [ ] Generate/materialize final artifacts after protocol freeze.
-- [ ] Prefer independent evaluator/seed custodian.
-- [ ] Without one, label the set held-out, not blind.
+- [x] Generate/materialize final artifacts after protocol freeze.
+- [x] Prefer independent evaluator/seed custodian.
+- [x] Without one, label the set held-out, not blind.
 - **Accept:** no confirmatory results are used for implementation tuning.
+- **Evidence:** held-out confirmatory corpus generated from seed 20261213 with 1800 groups/family: 27000 records, 5400 groups, 1010 composition-held-out groups; artifacts outside the tree, lock committed at phase2/confirmatory-lock.json (pilot sha256 90493ca1…, manifest 10af94bb…). No independent custodian exists, so it is labeled held-out; no content was inspected and no result has been used for tuning.
 
 **Phase 2 gate:** methodology is frozen and powered for the stated effect, or the report explicitly downgrades the claim.
 
