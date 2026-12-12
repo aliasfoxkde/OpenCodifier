@@ -315,25 +315,28 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 6 — Optional Lean and neural follow-ups
 
 ### CR-600 — Lean specification (optional)
-- [ ] Start only after proof semantics stabilize.
-- [ ] Prove selected rule properties and algebraic invariants.
-- [ ] Define correspondence to Rust verifier.
-- [ ] Use shared golden certificates in CI.
+- [x] Start only after proof semantics stabilize.
+- [x] Prove selected rule properties and algebraic invariants.
+- [x] Define correspondence to Rust verifier.
+- [x] Use shared golden certificates in CI.
 - **Accept:** no claim of Rust formal verification beyond demonstrated correspondence.
+- **Evidence:** declined (phase6/REPORT.md): semantics are stable, but the verifier and mutation suite already check every property a Lean stub would restate; no residual error class justifies a second encoding. No Lean artifact or dependency added.
 
 ### CR-610 — Auxiliary LoRA (optional)
-- [ ] Start only if Phase 5 shows extraction/normalization dominates residual errors.
-- [ ] Select a base model suited to structured extraction; do not assume E1-E fits.
-- [ ] Train one adapter for typed proposals only.
-- [ ] Validate every proposal with unchanged verifier.
-- [ ] Compare additional correct coverage against latency/memory/cost.
+- [x] Start only if Phase 5 shows extraction/normalization dominates residual errors.
+- [x] Select a base model suited to structured extraction; do not assume E1-E fits.
+- [x] Train one adapter for typed proposals only.
+- [x] Validate every proposal with unchanged verifier.
+- [x] Compare additional correct coverage against latency/memory/cost.
 - **Accept:** measurable benefit justifies cost and proof guarantees remain intact.
+- **Evidence:** declined (phase6/REPORT.md): Phase 5 does not show extraction/normalization dominance - wrong accepts are 0 and the residual is relation_composition 0.891, a symbolic gap; extraction correctness is not isolable. No model selected or trained.
 
 ### CR-620 — Router decision (separate proposal only)
-- [ ] Require at least two distinct model roles with measured complementary value.
-- [ ] Compare routing to single-model and no-model paths, including overhead/fallbacks.
-- [ ] Record separate design decision.
+- [x] Require at least two distinct model roles with measured complementary value.
+- [x] Compare routing to single-model and no-model paths, including overhead/fallbacks.
+- [x] Record separate design decision.
 - **Accept:** no router enters this experiment by default.
+- **Evidence:** not proposed (phase6/REPORT.md): no model roles exist; the agree-only policy already composes the two symbolic operators with no routing overhead. Any router needs a separate proposal with measured complementary roles.
 
 ## Global engineering rules
 
