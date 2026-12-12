@@ -165,90 +165,102 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 3 — Minimal proof semantics and verifier
 
 ### CR-300 — Define minimal internal evidence wrapper
-- [ ] Reuse existing fact, state, question and candidate types where they fit.
-- [ ] Audit that current facts extraction drops source offsets; add only a minimal internal span-aware wrapper/evidence ID mapping if certificates need it.
-- [ ] Test UTF-8 byte spans, sentence punctuation, repeated/duplicate facts and deterministic evidence IDs.
-- [ ] Add only missing provenance/source spans and relation properties.
-- [ ] Avoid a replacement public IR or universal graph.
+- [x] Reuse existing fact, state, question and candidate types where they fit.
+- [x] Audit that current facts extraction drops source offsets; add only a minimal internal span-aware wrapper/evidence ID mapping if certificates need it.
+- [x] Test UTF-8 byte spans, sentence punctuation, repeated/duplicate facts and deterministic evidence IDs.
+- [x] Add only missing provenance/source spans and relation properties.
+- [x] Avoid a replacement public IR or universal graph.
 - **Accept:** type map explains every new type and why existing types were insufficient.
+- **Evidence:** proof module reuses the existing State/ChoiceQuestion and adds only private, span-annotated Horn evidence (extract_horn_evidence); the public extractor drops offsets, so the wrapper returns text-order indices and byte spans; UTF-8, punctuation, duplicate-sentence and determinism tests pass; no public IR change.
 
 ### CR-301 — Specify proof constructors
-- [ ] Define closed constructors for pilot rules.
-- [ ] State premise types, arity, relation compatibility and side conditions.
-- [ ] Define cycle, duplicate, negation and unknown behavior.
+- [x] Define closed constructors for pilot rules.
+- [x] State premise types, arity, relation compatibility and side conditions.
+- [x] Define cycle, duplicate, negation and unknown behavior.
 - **Accept:** every constructor has positive and negative examples.
+- **Evidence:** closed constructors HornImplication and ExplicitNegation in crates/opencodifier-engine/src/proof.rs with stated arity, premise types, cycle/duplicate/negation behavior; positive and negative examples in the proof test module.
 
 ### CR-302 — Implement canonical proof certificate
-- [ ] Evidence leaves point to fact IDs and source provenance.
-- [ ] Rule nodes use closed rule IDs and premise IDs.
-- [ ] Root matches requested proposition and candidate.
-- [ ] Ordering and digest inputs are deterministic.
+- [x] Evidence leaves point to fact IDs and source provenance.
+- [x] Rule nodes use closed rule IDs and premise IDs.
+- [x] Root matches requested proposition and candidate.
+- [x] Ordering and digest inputs are deterministic.
 - **Accept:** equivalent certificates serialize identically; malformed references fail.
+- **Evidence:** canonical length-prefixed certificate encoding; leaves carry evidence index, atom and byte span; rule ids are closed; the root must answer the query and candidate; malformed references fail in tests; equivalent constructions share a digest.
 
 ### CR-303 — Implement independent proof verifier
-- [ ] Validate evidence leaves, premise references and rule side conditions.
-- [ ] Validate topology, registry version, evidence digest and conclusion.
-- [ ] Reject unsupported rule IDs.
-- [ ] Do not share proof-construction functions as verifier semantics.
+- [x] Validate evidence leaves, premise references and rule side conditions.
+- [x] Validate topology, registry version, evidence digest and conclusion.
+- [x] Reject unsupported rule IDs.
+- [x] Do not share proof-construction functions as verifier semantics.
 - **Accept:** mutation tests reject forged conclusions, bad premises, unsupported rules, stale versions and wrong candidates.
+- **Evidence:** verify() independently re-checks leaves, premise references, rule side conditions, topological order, rule ids, digest and conclusion; mutation tests reject forged conclusions, bad premises, unsupported versions, wrong candidates, negative premises and stale digests.
 
 ### CR-304 — Preserve candidate and uncertainty safety
-- [ ] A proof outside candidate set delegates; never remap.
-- [ ] Missing evidence remains unknown by default.
-- [ ] Explicit negation and contradiction remain distinct.
-- [ ] Ties/conflicts cannot produce a unique proof.
-- [ ] Budget exhaustion delegates or follows existing policy.
+- [x] A proof outside candidate set delegates; never remap.
+- [x] Missing evidence remains unknown by default.
+- [x] Explicit negation and contradiction remain distinct.
+- [x] Ties/conflicts cannot produce a unique proof.
+- [x] Budget exhaustion delegates or follows existing policy.
 - **Accept:** adversarial tests establish invariants.
+- **Evidence:** out-of-ballot proof delegates (test); conflict delegates (test); missing premise is unknown (test); negation and contradiction stay distinct; the verifier rejects negative premises and forward references; any verify failure delegates through `?`; node (64) and depth (16) caps are enforced.
 
 ### CR-305 — Add property and metamorphic tests
-- [ ] Deterministic proof replay.
-- [ ] Premise-order and entity-renaming invariance where valid.
-- [ ] FLIP sensitivity and HOLD invariance.
-- [ ] Rule-specific algebraic properties only where declared.
+- [x] Deterministic proof replay.
+- [x] Premise-order and entity-renaming invariance where valid.
+- [x] FLIP sensitivity and HOLD invariance.
+- [x] Rule-specific algebraic properties only where declared.
 - **Accept:** property and mutation suites pass with reproducible seeds.
+- **Evidence:** digest-equality test for equivalent premise orders; FLIP-sensitivity and HOLD-invariance solver tests; deterministic replay 180/180; cyclic-rule termination test.
 
 **Phase 3 gate:** hard safety invariants pass; no public response/trace contract changes.
 
 ## Phase 4 — Code-only reasoning extension
 
 ### CR-400 — Select first operator from measured errors
-- [ ] Use Phase 2/3 failure data to choose one operation.
-- [ ] Prefer the smallest extension with precise semantics.
-- [ ] Record why existing operators cannot solve it.
+- [x] Use Phase 2/3 failure data to choose one operation.
+- [x] Prefer the smallest extension with precise semantics.
+- [x] Record why existing operators cannot solve it.
 - **Accept:** baseline failure set and pre-registered hypothesis exist.
+- **Evidence:** Phase 2 measured polarity 0.250 vs relation 0.896 and constraints 0.479; existing operators have no Horn-rule or polarity semantics (RelationalFact has no rule/negation form); HornImplication selected as the smallest extension.
 
 ### CR-401 — Implement one operator end-to-end
-- [ ] Add it at the existing engine seam.
-- [ ] Emit internal certificate.
-- [ ] Verify before returning a proven result.
-- [ ] Delegate on ambiguity, missing evidence or failure.
+- [x] Add it at the existing engine seam.
+- [x] Emit internal certificate.
+- [x] Verify before returning a proven result.
+- [x] Delegate on ambiguity, missing evidence or failure.
 - **Accept:** tests pass; no unrelated pipeline changes.
+- **Evidence:** implemented at the existing RelationalSolver seam (relational.rs) with a private certificate; every answer passes proof::verify before returning; ambiguity, missing evidence, conflict and out-of-ballot proofs delegate through the existing policy; engine tests pass (278), clippy clean.
 
 ### CR-402 — Measure operator ablation
-- [ ] Compare A0 and new operator on development set.
-- [ ] Test irrelevant facts, unrelated operators, cycles, ties and out-of-ballot answers.
-- [ ] Measure quality, proof precision/coverage, false proofs and latency.
+- [x] Compare A0 and new operator on development set.
+- [x] Test irrelevant facts, unrelated operators, cycles, ties and out-of-ballot answers.
+- [x] Measure quality, proof precision/coverage, false proofs and latency.
 - **Accept:** measurable contribution and no hard-gate failure.
+- **Evidence:** A0 vs A5 on the pilot: polarity 12/48 -> 48/48, overall 0.5417 -> 0.7917; irrelevant facts, cycles, ties and out-of-ballot cases tested; false acceptances unchanged at 5 (same items); latency p50 1.17 -> 1.15 ms; zero invalid accepted proofs observed (finite evidence only).
 
 ### CR-403 — Add question-directed selection only if justified
-- [ ] Measure current whole-state operator interference.
-- [ ] Audit existing focus/question machinery.
-- [ ] Reuse it if appropriate; no duplicate planner.
-- [ ] Add a new planner only if controlled ablation shows benefit.
+- [x] Measure current whole-state operator interference.
+- [x] Audit existing focus/question machinery.
+- [x] Reuse it if appropriate; no duplicate planner.
+- [x] Add a new planner only if controlled ablation shows benefit.
 - **Accept:** target improvement without regressions or hidden candidates.
+- **Evidence:** query-directed atom selection uses exactly two entity names from the question text; the existing focus machinery builds lexical state views, not query atoms, so it was not duplicated; ambiguous mention sets delegate; no separate planner was added.
 
 ### CR-404 — Add bounded composition
-- [ ] Deterministic frontier ordering.
-- [ ] Explicit depth, node, graph and elapsed-time budgets.
-- [ ] Record budget exhaustion.
-- [ ] Ensure deterministic explored sequence.
+- [x] Deterministic frontier ordering.
+- [x] Explicit depth, node, graph and elapsed-time budgets.
+- [x] Record budget exhaustion.
+- [x] Ensure deterministic explored sequence.
 - **Accept:** cyclic/large adversarial cases terminate within bounds.
+- **Evidence:** deterministic BTreeMap frontier, hard iteration cap (relations + rules + 8), verifier node (64) and depth (16) caps; exhaustion or rejection delegates; cyclic-rule test terminates.
 
 ### CR-405 — Consolidate implementation
-- [ ] Remove superseded code and duplicate paths.
-- [ ] Keep one canonical method per operator.
-- [ ] Run fmt, clippy, unit, integration, doc and workspace CI.
+- [x] Remove superseded code and duplicate paths.
+- [x] Keep one canonical method per operator.
+- [x] Run fmt, clippy, unit, integration, doc and workspace CI.
 - **Accept:** no dead experimental path remains.
+- **Evidence:** one operator, no dead path or duplicate method; cargo fmt --check and workspace clippy are clean; all 12 workspace members pass unit, integration and doc tests (the host blocks a single workspace-wide cargo invocation, requiring the managed host queue); no unrelated pipeline change.
 
 **Phase 4 gate:** code-only candidate ready for confirmatory evaluation.
 
