@@ -9,38 +9,43 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 0 — Isolation and baseline lock
 
 ### CR-000 — Create isolated implementation worktree
-- [ ] Fetch remote and verify design branch head.
-- [ ] Create experimental/conceptual-reasoning-impl from origin/experimental/conceptual-reasoning.
-- [ ] Create sibling worktree ../OpenCodifier-conceptual-reasoning.
-- [ ] Record git status, git worktree list, base SHA and branch.
+- [x] Fetch remote and verify design branch head.
+- [x] Create experimental/conceptual-reasoning-impl from origin/experimental/conceptual-reasoning.
+- [x] Create sibling worktree ../OpenCodifier-conceptual-reasoning.
+- [x] Record git status, git worktree list, base SHA and branch.
 - **Accept:** implementation occurs only in the new worktree; design branch remains untouched.
+- **Evidence:** worktree at ../OpenCodifier-conceptual-reasoning, branch experimental/conceptual-reasoning-impl tracking origin/experimental/conceptual-reasoning, base SHA edffc1802e3790de9e19d8f7df7fb67723715be4. Design branch untouched.
 
 ### CR-001 — Audit generator/evaluator coupling
-- [ ] Read itemgen lib.rs, sample.rs, render.rs, verify.rs, main.rs and Cargo.toml.
-- [ ] Confirm verify_item uses production extraction and RelationalSolver; document why that cannot generate new benchmark gold labels.
-- [ ] Identify reusable RNG/render patterns, vocabulary, suite-collision checks and output conventions.
-- [ ] Identify existing benchmark runners, manifests, input sets and result schemas.
+- [x] Read itemgen lib.rs, sample.rs, render.rs, verify.rs, main.rs and Cargo.toml.
+- [x] Confirm verify_item uses production extraction and RelationalSolver; document why that cannot generate new benchmark gold labels.
+- [x] Identify reusable RNG/render patterns, vocabulary, suite-collision checks and output conventions.
+- [x] Identify existing benchmark runners, manifests, input sets and result schemas.
 - **Accept:** audit lists reusable utilities and prohibited circular dependencies.
+- **Evidence:** benchmarks/conceptual-reasoning/baseline/PHASE0_BASELINE.md §CR-001. verify_item re-extracts through the production grammar and proves with RelationalSolver; generate retries MAX_ATTEMPTS=9 then fails. Reusable patterns: SplitMix64 rng, canonical renderer, vocab pools, FNV-1a suite guard, JSONL+manifest conventions.
 
 ### CR-002 — Reproduce internal zero-ML baseline
-- [ ] Build the same release binary/configuration used by the benchmark.
-- [ ] Run the committed 120-item suite with the recorded run_engine.py method (default suite under benchmarks/decision-model/suite/suite.json).
-- [ ] Use the recorded command shape: cargo build --release -p opencodifier-cli, then python3 benchmarks/decision-model/runner/run_engine.py --binary target/release/opencodifier --out <out-of-tree-run-file>.
-- [ ] Capture per-item predictions, class scores, latency and replay determinism.
-- [ ] Record host, OS, Rust version, commit, build flags, commands, warm-up and measured runs.
+- [x] Build the same release binary/configuration used by the benchmark.
+- [x] Run the committed 120-item suite with the recorded run_engine.py method (default suite under benchmarks/decision-model/suite/suite.json).
+- [x] Use the recorded command shape: cargo build --release -p opencodifier-cli, then python3 benchmarks/decision-model/runner/run_engine.py --binary target/release/opencodifier --out <out-of-tree-run-file>.
+- [x] Capture per-item predictions, class scores, latency and replay determinism.
+- [x] Record host, OS, Rust version, commit, build flags, commands, warm-up and measured runs.
 - **Accept:** results reconcile with the benchmark record or a reproducible discrepancy is documented.
+- **Evidence:** acc 0.6833 (record 0.683), per-class 0.875/0.225/0.950, ECE 0.09465 (0.094), p50 1.71 ms, determinism true. Arm engine__relational-v2|builtin-lexical-v2|focused-v1@512. Details in PHASE0_BASELINE.md.
 
 ### CR-003 — Reproduce JevBench-231 deterministic baseline
-- [ ] Follow docs/DECISION_RUNNER.md, benchmarks/decision-model/JEVBENCH.md and its official runner.
-- [ ] Run deterministic engine, not model or fused ladder.
-- [ ] Capture per-item results, accuracy, family metrics where available, latency and determinism.
+- [x] Follow docs/DECISION_RUNNER.md, benchmarks/decision-model/JEVBENCH.md and its official runner.
+- [x] Run deterministic engine, not model or fused ladder.
+- [x] Capture per-item results, accuracy, family metrics where available, latency and determinism.
 - **Accept:** results reconcile with the repository row or a discrepancy is documented.
+- **Evidence:** official harness at pinned commit 9ec6f15a8773aaffbbb41e7d7e65a20599ab0cc3; acc 0.37662 (record 0.3766), macro 0.40109, ECE 0.39349, Brier 0.87543, p50 2.09 ms, replay 231/231 label-identical. Details in PHASE0_BASELINE.md.
 
 ### CR-004 — Freeze baseline artifacts
-- [ ] Store raw run outputs outside the repository tree.
-- [ ] Commit compact summaries, exact input references and SHA-256 hashes.
-- [ ] Confirm existing suite, JevBench split and result artifacts were not modified.
+- [x] Store raw run outputs outside the repository tree.
+- [x] Commit compact summaries, exact input references and SHA-256 hashes.
+- [x] Confirm existing suite, JevBench split and result artifacts were not modified.
 - **Accept:** reviewer can reproduce baseline without undocumented local state.
+- **Evidence:** raw runs at /nas/Temp/work/oc-conceptual-reasoning/baseline/ (outside tree); committed record benchmarks/conceptual-reasoning/baseline/PHASE0_BASELINE.md with commands, environment and SHA-256 hashes; no existing suite or result artifact modified.
 
 **Phase 0 gate:** CR-000–CR-004 complete. No production code changes before this gate.
 
