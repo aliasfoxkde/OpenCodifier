@@ -24,7 +24,8 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 
 ### CR-002 — Reproduce internal zero-ML baseline
 - [ ] Build the same release binary/configuration used by the benchmark.
-- [ ] Run the committed 120-item suite with the recorded run_engine.py method.
+- [ ] Run the committed 120-item suite with the recorded run_engine.py method (default suite under benchmarks/decision-model/suite/suite.json).
+- [ ] Use the recorded command shape: cargo build --release -p opencodifier-cli, then python3 benchmarks/decision-model/runner/run_engine.py --binary target/release/opencodifier --out <out-of-tree-run-file>.
 - [ ] Capture per-item predictions, class scores, latency and replay determinism.
 - [ ] Record host, OS, Rust version, commit, build flags, commands, warm-up and measured runs.
 - **Accept:** results reconcile with the benchmark record or a reproducible discrepancy is documented.
@@ -46,8 +47,8 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 1 — Independent oracle and pilot corpus
 
 ### CR-100 — Create isolated benchmark oracle
-- [ ] Create benchmarks/conceptual-reasoning/oracle/ as a benchmark-only package.
-- [ ] Keep it outside the production dependency graph.
+- [ ] Create benchmarks/conceptual-reasoning/oracle/ as a standalone benchmark-only Cargo package with its own workspace root and lockfile (or an equivalent isolated executable project).
+- [ ] Keep it outside the production dependency graph and out of the production runtime build.
 - [ ] Do not depend on opencodifier-engine, opencodifier-core or opencodifier-itemgen.
 - [ ] Use independent types and reference semantics.
 - **Accept:** dependency audit confirms separation; standalone oracle tests run.
@@ -56,7 +57,9 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 - [ ] Define entities, typed relations, explicit polarity, constraints, questions, candidates and expected outcomes.
 - [ ] Define properties per relation; no general transitivity assumption.
 - [ ] Define open-world default and any explicit closed-world scope.
-- [ ] Define proven, unknown/insufficient, conflict and tie outcomes.
+- [ ] Bound finite constraints to at most 8 variables, domain size at most 4, and allowed/forbidden/not-equal/requires constraints.
+- [ ] Define Horn rules as positive-premise implications; do not infer negation from absence or use contraposition.
+- [ ] Define proven, unknown/insufficient, conflict, inconsistent and tie outcomes.
 - **Accept:** semantics include positive, negative, boundary, cycle, duplicate, tie and missing-premise cases.
 
 ### CR-102 — Implement independent reference evaluation
@@ -145,7 +148,9 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 
 ### CR-300 — Define minimal internal evidence wrapper
 - [ ] Reuse existing fact, state, question and candidate types where they fit.
-- [ ] Add only missing evidence IDs, provenance/source spans and relation properties.
+- [ ] Audit that current facts extraction drops source offsets; add only a minimal internal span-aware wrapper/evidence ID mapping if certificates need it.
+- [ ] Test UTF-8 byte spans, sentence punctuation, repeated/duplicate facts and deterministic evidence IDs.
+- [ ] Add only missing provenance/source spans and relation properties.
 - [ ] Avoid a replacement public IR or universal graph.
 - **Accept:** type map explains every new type and why existing types were insufficient.
 

@@ -28,7 +28,7 @@ The first implementation should extend these seams. It must not create a second 
 
 ## 3. Audit-driven plan correction
 
-The existing opencodifier-itemgen generator is not a suitable benchmark oracle: its verify_item function calls the production extractor and RelationalSolver, and generation retries items that fail this verification. Reusing it for gold labels would make the benchmark circular and bias examples toward current solver capabilities.
+The existing opencodifier-itemgen generator is not a suitable benchmark oracle: its verify_item function calls the production extractor and RelationalSolver, and generation retries items that fail this verification. Reusing it for gold labels would make the benchmark circular and bias examples toward current solver capabilities. Also, ProofAwareCalibration is a calibration wrapper for singleton distributions, not a proof checker; the current relational solver does not emit a source-linked proof certificate.
 
 The revised plan requires an isolated benchmark oracle with independent types and reference semantics, no production crate dependencies, and no production-dependent sample rejection. See FINAL_AUDIT.md.
 
@@ -55,7 +55,7 @@ Pilot three families:
 2. Explicit polarity and scoped Horn-style implication.
 3. Small finite-domain constraint reasoning.
 
-Unknown, contradiction, tie and insufficient-evidence cases are cross-cutting. General SAT/SMT, broad quantification, temporal interval algebra, general argumentation, continuous dynamics and a universal proof DSL are deferred.
+Unknown, contradiction, tie and insufficient-evidence cases are cross-cutting. Keep finite constraints tiny and fully specified (maximum 8 variables, maximum domain size 4, narrowly defined constraints). General SAT/SMT, broad quantification, temporal interval algebra, general argumentation, continuous dynamics and a universal proof DSL are deferred.
 
 ## 6. Architecture
 

@@ -43,6 +43,7 @@ The current opencodifier-itemgen package generates a useful solver-verified trai
 Do not reuse it as the gold-label oracle. That would make benchmark labels dependent on the system being tested and could discard valid scenarios the current engine cannot solve.
 
 The new oracle must:
+- Be a standalone benchmark-only Cargo package with its own workspace root and lockfile, or an equivalently isolated executable project.
 - Have no dependency on opencodifier-engine, opencodifier-core or opencodifier-itemgen.
 - Use independent latent-world types and reference semantics.
 - Not call production extraction, solver, proof verifier or candidate scorer.
@@ -62,6 +63,12 @@ Start with three families:
 | Finite constraints | Small finite domains with exact constraints | Elimination, propagation, unique solution, unsatisfiable/tied outcomes |
 
 Unknown, contradiction, tie and insufficient-evidence cases are cross-cutting labels.
+
+Pilot semantics are intentionally bounded:
+
+- Relation composition: only explicitly declared relation properties are available. The pilot may declare depends_on transitive for its own task semantics; no other relation inherits transitivity by default.
+- Horn-style implications: rules have a positive conjunction of premises and a positive conclusion. Explicit negative literals may be recorded, but absence never creates a negative fact. Do not implement contraposition, negation-as-failure or unrestricted classical logic in the pilot.
+- Finite constraints: at most 8 variables, each with a domain of at most 4 values. Restrict constraints to explicitly documented allowed/forbidden values, pairwise not-equal, and directed requires constraints. The oracle may enumerate at most 4^8 assignments. Zero solutions means inconsistent; exactly one means uniquely solved; more than one means underdetermined. The production implementation must enforce an explicit work budget too.
 
 Defer general-purpose SAT/SMT solving, broad quantification, general argumentation, temporal interval algebra, continuous/noisy dynamics and a generic proof DSL. Add a family only after a measured residual justifies it.
 
@@ -131,7 +138,7 @@ If power requirements are impractical, narrow the claim or report an exploratory
 
 The oracle latent-world model contains entities, typed relations, explicit polarity/provenance, finite-domain constraints, question/candidates, expected outcome and independent witness/counterexample.
 
-Use reference algorithms that differ materially from the production implementation. For example, if production uses graph traversal, the reference may use a separately implemented reachability matrix or bounded path enumeration over small generated worlds.
+Use reference algorithms that differ materially from the production implementation. For example, if production uses graph traversal, the reference may use a separately implemented reachability matrix or bounded path enumeration over small generated worlds. The finite-constraint oracle should use bounded exhaustive enumeration; the production solver may use propagation/search, giving the two paths independent failure modes.
 
 Avoid shared semantic helpers between oracle and production. Shared serialization/stable IDs are acceptable; shared rule evaluation is not.
 

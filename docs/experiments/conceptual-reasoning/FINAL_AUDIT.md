@@ -65,9 +65,9 @@ A wrong final answer can result from extraction, normalization, question interpr
 For end-to-end evaluation, record parser errors separately. Do not condition the benchmark on successful extraction.
 
 ### F5 — Proof validity is not evidence correctness
-A certificate can be valid relative to an incorrectly extracted fact. A deterministic verifier checks that a conclusion follows from the supplied normalized evidence; it does not prove that the parser correctly interpreted the original input.
+A certificate can be valid relative to an incorrectly extracted fact. A deterministic verifier checks that a conclusion follows from the supplied normalized evidence; it does not prove that the parser correctly interpreted the original input. The existing fact extractor returns typed facts but does not currently attach source byte spans or stable evidence IDs.
 
-**Correction:** separate metrics for extraction correctness, inference correctness, certificate validity/provenance, candidate/question alignment, and final decision/policy outcome.
+**Correction:** separate metrics for extraction correctness, inference correctness, certificate validity/provenance, candidate/question alignment, and final decision/policy outcome. Add the smallest internal span-aware extraction wrapper needed to map a normalized fact back to its source sentence/byte range; do not break the existing public extractor or trace contract. Test UTF-8 boundaries and repeated/duplicate sentences.
 
 ### F6 — Do not overbuild the proof system
 A proof DAG and small verifier are sensible experiments. A generic rule registry, theorem-proving DSL, arbitrary expressions, or universal evidence graph are not justified yet.
@@ -77,7 +77,7 @@ A proof DAG and small verifier are sensible experiments. A generic rule registry
 A rejected or unverified proof delegates through the existing path. Never choose a second-best candidate just because the proved answer is absent from the ballot.
 
 ### F7 — Existing whole-state solver behavior needs measurement
-The current relational solver runs a small set of whole-state operators and requires simultaneously firing operators to agree. That is conservative, but it creates concrete questions:
+The current relational solver runs a small set of whole-state operators and requires simultaneously firing operators to agree. The current focus module is a recall-oriented lexical view builder for long state text; it is not a semantic relational planner. That is conservative, but it creates concrete questions:
 - Can unrelated facts trigger an operator that disagrees with the relevant result?
 - Does the question identify which relation or aggregation is being asked about?
 - Are cycles, duplicates, ties and disconnected components handled consistently?
@@ -103,19 +103,24 @@ A 0.5 percentage-point tolerance is not meaningful for 120- and 231-item boards:
 
 **Correction:** compare paired predictions on exact frozen item sets. Require no new baseline errors for the initial promotion candidate. Report exact changed items and paired statistics. Any intentional regression needs an explicit decision record.
 
-### F10 — Lean is a verification aid, not a runtime dependency
+### F10 — Calibration is not proof verification
+The existing ProofAwareCalibration wrapper preserves singleton distributions rather than flattening their probability through temperature calibration. It does not consume a proof certificate, inspect evidence, or validate inference rules. The current RelationalSolver returns a decision distribution; it does not emit a source-linked proof DAG.
+
+**Correction:** do not treat a p=1.0 singleton distribution or ProofAwareCalibration as evidence that an inference was independently verified. The new verifier is a separate responsibility and must check a concrete certificate against the normalized facts and declared rule semantics.
+
+### F11 — Lean is a verification aid, not a runtime dependency
 Lean can formalize selected inference rules and verify proof terms in its kernel. It does not automatically prove an arbitrary Rust implementation matches those definitions.
 
 **Correction:** implement the runtime verifier in Rust first. Once semantics stabilize, optionally specify selected properties in Lean and use shared golden vectors or an explicit correspondence strategy. Do not claim Rust is formally verified merely because a similar theorem compiles in Lean.
 
-### F11 — Qwen-SVG is an analogy, not a core dependency
+### F12 — Qwen-SVG is an analogy, not a core dependency
 The Qwen-SVG assessment in this branch is based on the public README and repository tree, not a full technical-report or model-implementation audit.
 
 The transferable idea is explicit, editable intermediate representation. The non-transferable leap would be treating generated code that executes as proof that it represents intent correctly.
 
 **Correction:** keep Qwen-SVG as a separate asset-generation/tooling track. Do not add it to the OpenCodifier engine, runtime, benchmark, or Cargo dependencies.
 
-### F12 — The neural-model plan must target the right residual
+### F13 — The neural-model plan must target the right residual
 E1-E is a candidate-conditioned verdict-slot model. It must not be assumed to be a natural-language fact extractor or proof planner.
 
 **Correction:** keep E1-E unchanged as a comparison arm. Consider one auxiliary LoRA only after the code-only ceiling is measured and residual failures are specifically classified as language normalization or concept extraction. Select a model architecture suitable for structured extraction. Model output proposes typed facts/plans; the proof verifier remains authoritative. No router until multiple justified model components exist.
