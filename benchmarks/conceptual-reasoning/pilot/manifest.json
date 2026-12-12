@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "oracle_version": "cr-oracle-v1",
-  "generator_version": "cr-gen-v1",
+  "generator_version": "cr-gen-v2",
   "seed": 20261212,
   "groups_per_family": 12,
   "counts": {
@@ -12,10 +12,10 @@
       "relation_composition": 60
     },
     "by_split": {
-      "composition_holdout": 40,
-      "domain_holdout": 10,
+      "composition_holdout": 20,
+      "domain_holdout": 15,
       "in_distribution": 100,
-      "template_holdout": 30
+      "template_holdout": 45
     },
     "by_perturbation": {
       "abstain": 36,
@@ -25,58 +25,58 @@
       "transfer": 36
     },
     "by_outcome": {
-      "conflict": 9,
-      "inconsistent": 5,
+      "conflict": 13,
+      "inconsistent": 8,
       "proven": 144,
-      "tie": 12,
-      "unknown": 10
+      "tie": 10,
+      "unknown": 5
     },
     "groups": 36
   },
   "splits": {
     "composition_holdout": [
       "cr-v1-fin-0002",
-      "cr-v1-fin-0006",
-      "cr-v1-fin-0010",
-      "cr-v1-fin-0011",
-      "cr-v1-pol-0005",
-      "cr-v1-pol-0006",
-      "cr-v1-rel-0008",
-      "cr-v1-rel-0009"
+      "cr-v1-fin-0003",
+      "cr-v1-pol-0009",
+      "cr-v1-pol-0010"
     ],
     "domain_holdout": [
-      "cr-v1-fin-0003",
-      "cr-v1-pol-0003"
+      "cr-v1-pol-0005",
+      "cr-v1-rel-0001",
+      "cr-v1-rel-0008"
     ],
     "in_distribution": [
       "cr-v1-fin-0000",
-      "cr-v1-fin-0001",
       "cr-v1-fin-0005",
-      "cr-v1-fin-0008",
-      "cr-v1-fin-0009",
+      "cr-v1-fin-0006",
+      "cr-v1-fin-0010",
+      "cr-v1-fin-0011",
       "cr-v1-pol-0000",
       "cr-v1-pol-0001",
-      "cr-v1-pol-0002",
+      "cr-v1-pol-0003",
       "cr-v1-pol-0004",
+      "cr-v1-pol-0006",
       "cr-v1-pol-0007",
       "cr-v1-pol-0008",
-      "cr-v1-pol-0009",
-      "cr-v1-pol-0010",
       "cr-v1-pol-0011",
       "cr-v1-rel-0000",
       "cr-v1-rel-0002",
+      "cr-v1-rel-0003",
       "cr-v1-rel-0004",
-      "cr-v1-rel-0006",
       "cr-v1-rel-0007",
-      "cr-v1-rel-0010"
+      "cr-v1-rel-0010",
+      "cr-v1-rel-0011"
     ],
     "template_holdout": [
+      "cr-v1-fin-0001",
       "cr-v1-fin-0004",
       "cr-v1-fin-0007",
-      "cr-v1-rel-0001",
-      "cr-v1-rel-0003",
+      "cr-v1-fin-0008",
+      "cr-v1-fin-0009",
+      "cr-v1-pol-0002",
       "cr-v1-rel-0005",
-      "cr-v1-rel-0011"
+      "cr-v1-rel-0006",
+      "cr-v1-rel-0009"
     ]
   },
   "leakage": [
@@ -111,5 +111,5 @@
       "detail": "180 records, 180 distinct ids"
     }
   ],
-  "output_sha256": "c2c728b0f61bbd9a031a93e4fd62283f854304cc684d2ad16f3eccd6dcba0782"
+  "output_sha256": "406d96bcdd9d5cbfdb8a67d3960cdc7204ac933d6dd887f43a38d51138fde76c"
 }
