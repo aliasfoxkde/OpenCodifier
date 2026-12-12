@@ -1,6 +1,6 @@
 # Conceptual Reasoning: Proof-Centered Engine Experiment
 
-**Status:** design and execution plan committed; runtime implementation not started.  
+**Status:** executed on experimental/conceptual-reasoning-impl; two verified symbolic operators promoted (benchmarks/conceptual-reasoning/phase5b/REPORT.md).  
 **Design branch:** experimental/conceptual-reasoning  
 **Implementation branch:** experimental/conceptual-reasoning-impl (agent-created worktree)
 

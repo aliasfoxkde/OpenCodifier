@@ -331,6 +331,315 @@ fn parse_sentence(tokens: &[String]) -> Option<RelationalFact> {
     }
 }
 
+/// A private relation atom used by the Horn proof operator. Not part of
+/// the public extraction contract.
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub(crate) struct EvidenceAtom {
+    /// Subject name.
+    pub subject: String,
+    /// Relation name.
+    pub predicate: String,
+    /// Object name.
+    pub object: String,
+}
+
+impl EvidenceAtom {
+    /// Builds an atom.
+    pub(crate) fn new(
+        subject: impl Into<String>,
+        predicate: impl Into<String>,
+        object: impl Into<String>,
+    ) -> Self {
+        Self { subject: subject.into(), predicate: predicate.into(), object: object.into() }
+    }
+}
+
+/// A span-annotated relation sentence for the private proof path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SpannedRelation {
+    /// The stated atom.
+    pub atom: EvidenceAtom,
+    /// True for an assertion, false for explicit negation.
+    pub positive: bool,
+    /// Byte span start in the state text.
+    pub start: usize,
+    /// Byte span end in the state text.
+    pub end: usize,
+}
+
+/// A span-annotated Horn rule sentence for the private proof path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SpannedRule {
+    /// Positive premises, in stated order.
+    pub premises: Vec<EvidenceAtom>,
+    /// Positive conclusion.
+    pub conclusion: EvidenceAtom,
+    /// Byte span start in the state text.
+    pub start: usize,
+    /// Byte span end in the state text.
+    pub end: usize,
+}
+
+/// Splits text into sentences with their byte offsets.
+fn sentences(text: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    for sentence in text.split('.') {
+        out.push((start, sentence));
+        start += sentence.len() + 1;
+    }
+    out
+}
+
+/// A span-annotated finite-domain declaration for the private proof path.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct SpannedDomain {
+    /// Variable name.
+    pub var: String,
+    /// Declared values, in text order.
+    pub values: Vec<String>,
+    /// Byte span start.
+    pub start: usize,
+    /// Byte span end.
+    pub end: usize,
+}
+
+/// A private finite-domain constraint, mirroring the benchmark forms.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub(crate) enum ConstraintEvidence {
+    /// The variable may only take these values.
+    Allowed {
+        /// Variable.
+        var: String,
+        /// Permitted values.
+        values: Vec<String>,
+    },
+    /// The variable may not take these values.
+    Forbidden {
+        /// Variable.
+        var: String,
+        /// Excluded values.
+        values: Vec<String>,
+    },
+    /// Two variables differ.
+    NotEqual {
+        /// First variable.
+        a: String,
+        /// Second variable.
+        b: String,
+    },
+    /// A conditional requirement.
+    Requires {
+        /// Antecedent variable.
+        if_var: String,
+        /// Antecedent value.
+        if_value: String,
+        /// Consequent variable.
+        then_var: String,
+        /// Required value.
+        then_value: String,
+    },
+}
+
+/// A span-annotated constraint sentence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SpannedConstraint {
+    /// The parsed constraint.
+    pub constraint: ConstraintEvidence,
+    /// Byte span start.
+    pub start: usize,
+    /// Byte span end.
+    pub end: usize,
+}
+
+/// Extracts private finite-domain evidence:
+/// `X can be a, b`, `X is one of a, b`, `X is not a, b`,
+/// `X and Y differ`, `if X is a then Y is b`.
+///
+/// Closed and private to the proof operator; the public contract is
+/// unchanged.
+pub(crate) fn extract_constraint_evidence(
+    text: &str,
+) -> (Vec<SpannedDomain>, Vec<SpannedConstraint>) {
+    let mut domains = Vec::new();
+    let mut constraints = Vec::new();
+    for (offset, sentence) in sentences(text) {
+        let Some(tokens) = normalize(sentence) else {
+            continue;
+        };
+        let leading = sentence.len() - sentence.trim_start().len();
+        let start = offset + leading;
+        let end = offset + sentence.trim_end().len();
+        let words: Vec<String> = tokens.iter().map(|t| t.to_ascii_lowercase()).collect();
+        let values = |from: usize| -> Option<Vec<String>> {
+            let slice = tokens.get(from..)?;
+            (!slice.is_empty() && slice.iter().all(|v| is_name(v))).then(|| slice.to_vec())
+        };
+        if tokens.len() >= 4
+            && words[1] == "can"
+            && words[2] == "be"
+            && is_name(&tokens[0])
+            && let Some(values) = values(3)
+        {
+            domains.push(SpannedDomain { var: tokens[0].clone(), values, start, end });
+            continue;
+        }
+        if tokens.len() >= 5
+            && words[1] == "is"
+            && words[2] == "one"
+            && words[3] == "of"
+            && is_name(&tokens[0])
+            && let Some(values) = values(4)
+        {
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::Allowed { var: tokens[0].clone(), values },
+                start,
+                end,
+            });
+            continue;
+        }
+        if tokens.len() >= 4
+            && words[1] == "is"
+            && words[2] == "not"
+            && is_name(&tokens[0])
+            && let Some(values) = values(3)
+        {
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::Forbidden {
+                    var: tokens[0].clone(),
+                    values,
+                },
+                start,
+                end,
+            });
+            continue;
+        }
+        if tokens.len() == 4
+            && words[1] == "and"
+            && words[3] == "differ"
+            && is_name(&tokens[0])
+            && is_name(&tokens[2])
+        {
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::NotEqual {
+                    a: tokens[0].clone(),
+                    b: tokens[2].clone(),
+                },
+                start,
+                end,
+            });
+            continue;
+        }
+        if tokens.len() == 8
+            && words[0] == "if"
+            && words[2] == "is"
+            && words[4] == "then"
+            && words[6] == "is"
+            && is_name(&tokens[1])
+            && is_name(&tokens[3])
+            && is_name(&tokens[5])
+            && is_name(&tokens[7])
+        {
+            {
+                constraints.push(SpannedConstraint {
+                    constraint: ConstraintEvidence::Requires {
+                        if_var: tokens[1].clone(),
+                        if_value: tokens[3].clone(),
+                        then_var: tokens[5].clone(),
+                        then_value: tokens[7].clone(),
+                    },
+                    start,
+                    end,
+                });
+            }
+        }
+    }
+    (domains, constraints)
+}
+
+/// Extracts private Horn evidence: relation sentences (`X supports Y`,
+/// `it is not the case that X implies Y`) and rule sentences
+/// (`if X supports Y and Y supports Z then X implies Z`).
+///
+/// This grammar is closed and private to the proof operator; the public
+/// [`extract`] contract is unchanged. Sentence spans are byte-exact and
+/// always on UTF-8 boundaries (they come from slicing the original text).
+pub(crate) fn extract_horn_evidence(text: &str) -> (Vec<SpannedRelation>, Vec<SpannedRule>) {
+    let mut relations = Vec::new();
+    let mut rules = Vec::new();
+    for (offset, sentence) in sentences(text) {
+        let Some(tokens) = normalize(sentence) else {
+            continue;
+        };
+        let leading = sentence.len() - sentence.trim_start().len();
+        let start = offset + leading;
+        let end = offset + sentence.trim_end().len();
+        let lowered: Vec<String> = tokens.iter().map(|t| t.to_ascii_lowercase()).collect();
+        let atom_at = |from: usize| -> Option<EvidenceAtom> {
+            let (s, p, o) = (tokens.get(from)?, tokens.get(from + 1)?, tokens.get(from + 2)?);
+            (is_name(s) && is_phrase_word(p) && is_name(o))
+                .then(|| EvidenceAtom::new(s, p.to_ascii_lowercase(), o))
+        };
+        if lowered.first().is_some_and(|t| t == "if") {
+            let Some(then) = lowered.iter().position(|t| t == "then") else {
+                continue;
+            };
+            let body = &tokens[1..then];
+            let groups: Vec<&[String]> = body.split(|t| t.eq_ignore_ascii_case("and")).collect();
+            let mut premises = Vec::new();
+            let mut ok = !groups.is_empty();
+            for group in groups {
+                if group.len() != 3 {
+                    ok = false;
+                    break;
+                }
+                let (s, p, o) = (&group[0], &group[1], &group[2]);
+                if !(is_name(s)
+                    && (p.eq_ignore_ascii_case("supports") || p.eq_ignore_ascii_case("implies"))
+                    && is_name(o))
+                {
+                    ok = false;
+                    break;
+                }
+                premises.push(EvidenceAtom::new(s, p.to_ascii_lowercase(), o));
+            }
+            let conclusion = atom_at(then + 1);
+            if ok
+                && !premises.is_empty()
+                && let Some(conclusion) = conclusion
+                && conclusion.predicate == "implies"
+            {
+                rules.push(SpannedRule { premises, conclusion, start, end });
+            }
+            continue;
+        }
+        if lowered.len() == 9
+            && lowered[..6] == ["it", "is", "not", "the", "case", "that"]
+            && lowered[7] == "implies"
+        {
+            let (s, o) = (&tokens[6], &tokens[8]);
+            if is_name(s) && is_name(o) {
+                relations.push(SpannedRelation {
+                    atom: EvidenceAtom::new(s, "implies", o),
+                    positive: false,
+                    start,
+                    end,
+                });
+            }
+            continue;
+        }
+        if tokens.len() == 3
+            && let Some(atom) = atom_at(0)
+            && matches!(atom.predicate.as_str(), "supports" | "implies")
+        {
+            relations.push(SpannedRelation { atom, positive: true, start, end });
+        }
+    }
+    (relations, rules)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::float_cmp)]
@@ -609,5 +918,68 @@ mod tests {
         assert_eq!(extract("invoice due by 2026-03-01.").len(), 1);
         assert_eq!(extract("invoice is due by 2026-03-01.").len(), 1);
         assert_eq!(extract("invoice was due on 2026-03-01.").len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod horn_evidence_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn extracts_relations_and_rules_with_exact_spans() {
+        let text = "a supports b. it is not the case that a implies c. if a supports b and b supports c then a implies c.";
+        let (relations, rules) = extract_horn_evidence(text);
+        assert_eq!(relations.len(), 2);
+        assert_eq!(rules.len(), 1);
+        assert_eq!(relations[0].atom, EvidenceAtom::new("a", "supports", "b"));
+        assert!(relations[0].positive);
+        assert_eq!(relations[1].atom, EvidenceAtom::new("a", "implies", "c"));
+        assert!(!relations[1].positive);
+        assert_eq!(
+            rules[0].premises,
+            vec![EvidenceAtom::new("a", "supports", "b"), EvidenceAtom::new("b", "supports", "c")]
+        );
+        assert_eq!(rules[0].conclusion, EvidenceAtom::new("a", "implies", "c"));
+        for rel in &relations {
+            assert!(text.get(rel.start..rel.end).is_some());
+        }
+        assert_eq!(
+            &text[rules[0].start..rules[0].end],
+            "if a supports b and b supports c then a implies c"
+        );
+    }
+
+    #[test]
+    fn spans_are_utf8_boundaries() {
+        let text = "café is prose. a supports b.";
+        let (relations, rules) = extract_horn_evidence(text);
+        assert_eq!(rules, Vec::new());
+        assert_eq!(relations.len(), 1);
+        assert_eq!(&text[relations[0].start..relations[0].end], "a supports b");
+    }
+
+    #[test]
+    fn public_grammar_sentences_are_not_horn_evidence() {
+        let (relations, rules) = extract_horn_evidence("a depends on b. a is healthy.");
+        assert_eq!(relations, Vec::new());
+        assert_eq!(rules, Vec::new());
+    }
+
+    #[test]
+    fn chained_rule_with_an_implied_premise_parses() {
+        let text = "if a supports b and b supports c then a implies c. \
+                    if a implies c and c supports d then a implies d.";
+        let (_, rules) = extract_horn_evidence(text);
+        assert_eq!(rules.len(), 2);
+        assert_eq!(rules[1].premises[0], EvidenceAtom::new("a", "implies", "c"));
+    }
+
+    #[test]
+    fn duplicate_sentences_keep_distinct_indices() {
+        let (relations, _) = extract_horn_evidence("a supports b. a supports b.");
+        assert_eq!(relations.len(), 2);
+        assert_ne!(relations[0].start, relations[1].start);
     }
 }

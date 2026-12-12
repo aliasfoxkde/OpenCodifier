@@ -1,0 +1,99 @@
+{
+  "items": 27000,
+  "proven_items": 21600,
+  "proven_accuracy": 0.9636574074074075,
+  "by_family": {
+    "finite_constraints": {
+      "n": 9000,
+      "correct": 7200,
+      "wrong": 630,
+      "neutral": 1170
+    },
+    "polarity_implication": {
+      "n": 9000,
+      "correct": 7200,
+      "wrong": 0,
+      "neutral": 1800
+    },
+    "relation_composition": {
+      "n": 9000,
+      "correct": 6415,
+      "wrong": 872,
+      "neutral": 1713
+    }
+  },
+  "by_split": {
+    "in_distribution": {
+      "n": 14730,
+      "correct": 11408,
+      "wrong": 802,
+      "neutral": 2520
+    },
+    "composition_holdout": {
+      "n": 5145,
+      "correct": 4006,
+      "wrong": 214,
+      "neutral": 925
+    },
+    "template_holdout": {
+      "n": 4455,
+      "correct": 3328,
+      "wrong": 348,
+      "neutral": 779
+    },
+    "domain_holdout": {
+      "n": 2670,
+      "correct": 2073,
+      "wrong": 138,
+      "neutral": 459
+    }
+  },
+  "by_perturbation": {
+    "abstain": {
+      "n": 5400,
+      "correct": 0,
+      "wrong": 717,
+      "neutral": 4683
+    },
+    "base": {
+      "n": 5400,
+      "correct": 5400,
+      "wrong": 0,
+      "neutral": 0
+    },
+    "flip": {
+      "n": 5400,
+      "correct": 4713,
+      "wrong": 687,
+      "neutral": 0
+    },
+    "hold": {
+      "n": 5400,
+      "correct": 5302,
+      "wrong": 98,
+      "neutral": 0
+    },
+    "transfer": {
+      "n": 5400,
+      "correct": 5400,
+      "wrong": 0,
+      "neutral": 0
+    }
+  },
+  "by_primary": {
+    "accepted_ambiguous": 332,
+    "correct": 20815,
+    "delegated_on_ambiguous": 4420,
+    "false_acceptance": 385,
+    "appropriate_abstain": 263,
+    "no_proof_then_abstain": 785
+  },
+  "latency_ms": {
+    "p50": 1.592019572854042,
+    "p95": 2.08286102861166
+  },
+  "determinism": {
+    "items_compared": 27000,
+    "pred_match": 27000
+  }
+}

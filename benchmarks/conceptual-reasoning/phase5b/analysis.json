@@ -1,0 +1,93 @@
+{
+  "overall_proven": {
+    "n": 21600,
+    "a0": 0.5513888888888889,
+    "a6": 0.9636574074074075
+  },
+  "by_family": {
+    "finite_constraints": {
+      "a0": [
+        0.5131944444444444,
+        7200
+      ],
+      "a6": [
+        1.0,
+        7200
+      ]
+    },
+    "polarity_implication": {
+      "a0": [
+        0.25,
+        7200
+      ],
+      "a6": [
+        1.0,
+        7200
+      ]
+    },
+    "relation_composition": {
+      "a0": [
+        0.8909722222222223,
+        7200
+      ],
+      "a6": [
+        0.8909722222222223,
+        7200
+      ]
+    }
+  },
+  "primary": {
+    "n_items": 4116,
+    "groups": 1029,
+    "a0": 0.5012147716229349,
+    "a6": 0.9732750242954324,
+    "diff": 0.4720602526724975,
+    "ci95": [
+      0.4511661807580175,
+      0.49271137026239065
+    ],
+    "mcnemar_p": 0.0,
+    "discordant_a0_only": 0,
+    "discordant_a6_only": 1943
+  },
+  "safety_primary_counts": {
+    "a0": {
+      "accepted_ambiguous": 332,
+      "correct": 11910,
+      "wrong_accept": 2078,
+      "delegated_on_ambiguous": 4420,
+      "delegated_verify": 6827,
+      "false_acceptance": 385,
+      "appropriate_abstain": 263,
+      "no_proof_then_abstain": 785
+    },
+    "a6": {
+      "accepted_ambiguous": 332,
+      "correct": 20815,
+      "delegated_on_ambiguous": 4420,
+      "false_acceptance": 385,
+      "appropriate_abstain": 263,
+      "no_proof_then_abstain": 785
+    }
+  },
+  "latency_ms": {
+    "a0": {
+      "p50": 1.7971424385905266,
+      "p95": 5.358953028917313
+    },
+    "a6": {
+      "p50": 1.592019572854042,
+      "p95": 2.08286102861166
+    }
+  },
+  "determinism": {
+    "a0": {
+      "items_compared": 27000,
+      "pred_match": 27000
+    },
+    "a6": {
+      "items_compared": 27000,
+      "pred_match": 27000
+    }
+  }
+}

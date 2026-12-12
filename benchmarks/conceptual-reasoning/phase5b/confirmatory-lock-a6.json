@@ -1,0 +1,20 @@
+{
+  "protocol": "amendment-a6",
+  "frozen": "2026-12-12",
+  "candidate_commit": "acd4305cb0",
+  "candidate_binary_sha256": "cdc22c6db4b2570ab7fde986345f13d4a5768651e794cc198bea9f1002f16606",
+  "baseline_commit": "edffc1802e",
+  "baseline_binary_sha256": "532cce80e0a0434332a16999774bc364e407f189cdc2339c7f67375711d4be1d",
+  "heldout_seed": 20261214,
+  "generator_version": "cr-gen-v2",
+  "records": 27000,
+  "groups": 5400,
+  "composition_holdout_groups": 1029,
+  "pilot_jsonl_sha256": "4315c70a43999b121a9fba3689a3253459d8a14292ed73c63680af1624d601e6",
+  "manifest_sha256": "ee901fff40dd567cd424c9ad9121d351beeeefb99511f10b4c79fb2ba584c647",
+  "location": "/nas/Temp/work/oc-conceptual-reasoning/confirmatory-a6",
+  "blindness": "held-out, not blind: no independent seed custodian",
+  "alpha": 0.05,
+  "alpha_bonferroni_sensitivity": 0.025,
+  "min_effect": 0.08
+}
