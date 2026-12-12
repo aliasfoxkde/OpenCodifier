@@ -94,3 +94,20 @@ while other variables remain free; aligning the verifier with the oracle's
 queried-variable semantics moved constraints from 0.854 to 1.000 on the
 pilot. A6 now improves two pilot families, which changes the promotion
 question; the amended confirmatory run decides it.
+
+## A7: adding verified dependency reachability
+
+A7 = A6 + `DependsEdge`/`DependsTransitive` (span-checked `depends on`
+evidence, shortest-path composition, conflict-aware abstention on
+contradicted edges).
+
+| metric | A0 | A5 | A6 | A7 |
+|---|---:|---:|---:|---:|
+| overall proven accuracy | 0.5417 | 0.7917 | 0.9653 | **1.0000** |
+| relation_composition | 0.896 | 0.896 | 0.896 | **1.000** |
+| false acceptance | 5 | 5 | 5 | 4 |
+| latency p50 / p95 | 1.17 / 1.52 ms | 1.15 / 1.41 ms | 1.20 / 1.51 ms | 1.45 / 1.91 ms |
+| determinism | 180/180 | 180/180 | 180/180 | 180/180 |
+
+Release binary `169f061b…`. Frozen boards with this binary: 0/120 and
+0/231 changed predictions; accuracies 0.683 and 0.3766 unchanged.

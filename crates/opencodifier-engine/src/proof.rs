@@ -31,6 +31,10 @@ pub(crate) enum RuleId {
     ExplicitNegation,
     /// A finite-domain assignment proved unique by exhaustive enumeration.
     ConstraintUnique,
+    /// One stated dependency edge proves reachability of its object.
+    DependsEdge,
+    /// Two reachability premises compose transitively.
+    DependsTransitive,
 }
 
 impl RuleId {
@@ -40,6 +44,8 @@ impl RuleId {
             Self::HornImplication => "horn_implication",
             Self::ExplicitNegation => "explicit_negation",
             Self::ConstraintUnique => "constraint_unique",
+            Self::DependsEdge => "depends_edge",
+            Self::DependsTransitive => "depends_transitive",
         }
     }
 }
@@ -303,6 +309,8 @@ pub(crate) struct ProofInput {
     pub domains: Vec<SpannedDomain>,
     /// Extracted finite-domain constraints in text order.
     pub constraints: Vec<SpannedConstraint>,
+    /// Predicates declared transitive in this input.
+    pub transitive: Vec<String>,
     /// Candidate ids on the ballot.
     pub candidates: Vec<String>,
     /// The proposition asked.
@@ -470,83 +478,7 @@ fn check_nodes(cert: &Certificate, input: &ProofInput) -> Result<(), ProofError>
             return Err(ProofError::TooDeep);
         }
         depths.push(depth);
-
-        match node.rule {
-            RuleId::HornImplication => {
-                let Some(Premise::Leaf(rule_index)) = node.premises.first() else {
-                    return Err(ProofError::Shape);
-                };
-                let Leaf::Rule { premises: rule_premises, conclusion, .. } =
-                    cert.leaves.get(*rule_index).ok_or(ProofError::PremiseRef)?
-                else {
-                    return Err(ProofError::Shape);
-                };
-                if node.premises.len() != rule_premises.len() + 1 {
-                    return Err(ProofError::Arity(node.rule.code()));
-                }
-                if &node.conclusion != conclusion {
-                    return Err(ProofError::Shape);
-                }
-                let mut proved = Vec::new();
-                for premise in &node.premises[1..] {
-                    proved.push(premise_atom(*premise, cert)?);
-                }
-                // Multiset equality against the rule's premises.
-                let mut wanted = rule_premises.clone();
-                wanted.sort();
-                proved.sort();
-                if wanted != proved {
-                    return Err(ProofError::Shape);
-                }
-            }
-            RuleId::ExplicitNegation => {
-                if node.premises.len() != 1 {
-                    return Err(ProofError::Arity(node.rule.code()));
-                }
-                let Premise::Leaf(index) = node.premises[0] else {
-                    return Err(ProofError::Shape);
-                };
-                match cert.leaves.get(index).ok_or(ProofError::PremiseRef)? {
-                    Leaf::Relation { atom, positive: false, .. } if atom == &node.conclusion => {}
-                    _ => return Err(ProofError::Shape),
-                }
-            }
-            RuleId::ConstraintUnique => {
-                if node.premises.len() < 2 {
-                    return Err(ProofError::Arity(node.rule.code()));
-                }
-                let Premise::Leaf(domain_index) = node.premises[0] else {
-                    return Err(ProofError::Shape);
-                };
-                let Leaf::Domain { var, .. } =
-                    cert.leaves.get(domain_index).ok_or(ProofError::PremiseRef)?
-                else {
-                    return Err(ProofError::Shape);
-                };
-                if var != &node.conclusion.subject || node.conclusion.predicate != "value" {
-                    return Err(ProofError::Shape);
-                }
-                let mut cited = Vec::new();
-                for premise in &node.premises[1..] {
-                    let Premise::Leaf(index) = premise else {
-                        return Err(ProofError::Shape);
-                    };
-                    match cert.leaves.get(*index).ok_or(ProofError::PremiseRef)? {
-                        Leaf::Constraint { index, .. } => cited.push(*index),
-                        _ => return Err(ProofError::Shape),
-                    }
-                }
-                cited.sort_unstable();
-                let all: Vec<usize> = (0..input.constraints.len()).collect();
-                if cited != all {
-                    return Err(ProofError::Shape);
-                }
-                let decided = decided_value(input, var).ok_or(ProofError::Shape)?;
-                if decided != node.conclusion.object {
-                    return Err(ProofError::Shape);
-                }
-            }
-        }
+        check_rule(cert, node, input)?;
     }
     Ok(())
 }
@@ -614,10 +546,122 @@ fn decided_value(input: &ProofInput, var: &str) -> Option<String> {
     let mut current = BTreeMap::new();
     walk(&vars, 0, input, &mut current, &mut solutions);
     let first = solutions.first()?.get(var)?.clone();
-    solutions
-        .iter()
-        .all(|assignment| assignment.get(var) == Some(&first))
-        .then_some(first)
+    solutions.iter().all(|assignment| assignment.get(var) == Some(&first)).then_some(first)
+}
+
+fn check_rule(cert: &Certificate, node: &ProofNode, input: &ProofInput) -> Result<(), ProofError> {
+    match node.rule {
+        RuleId::HornImplication => {
+            let Some(Premise::Leaf(rule_index)) = node.premises.first() else {
+                return Err(ProofError::Shape);
+            };
+            let Leaf::Rule { premises: rule_premises, conclusion, .. } =
+                cert.leaves.get(*rule_index).ok_or(ProofError::PremiseRef)?
+            else {
+                return Err(ProofError::Shape);
+            };
+            if node.premises.len() != rule_premises.len() + 1 {
+                return Err(ProofError::Arity(node.rule.code()));
+            }
+            if &node.conclusion != conclusion {
+                return Err(ProofError::Shape);
+            }
+            let mut proved = Vec::new();
+            for premise in &node.premises[1..] {
+                proved.push(premise_atom(*premise, cert)?);
+            }
+            // Multiset equality against the rule's premises.
+            let mut wanted = rule_premises.clone();
+            wanted.sort();
+            proved.sort();
+            if wanted != proved {
+                return Err(ProofError::Shape);
+            }
+        }
+        RuleId::ExplicitNegation => {
+            if node.premises.len() != 1 {
+                return Err(ProofError::Arity(node.rule.code()));
+            }
+            let Premise::Leaf(index) = node.premises[0] else {
+                return Err(ProofError::Shape);
+            };
+            match cert.leaves.get(index).ok_or(ProofError::PremiseRef)? {
+                Leaf::Relation { atom, positive: false, .. } if atom == &node.conclusion => {}
+                _ => return Err(ProofError::Shape),
+            }
+        }
+        RuleId::ConstraintUnique => check_constraint_unique(cert, node, input)?,
+        RuleId::DependsEdge => {
+            if node.premises.len() != 1 {
+                return Err(ProofError::Arity(node.rule.code()));
+            }
+            if !input.transitive.iter().any(|p| p == "depends_on") {
+                return Err(ProofError::Shape);
+            }
+            let atom = premise_atom(node.premises[0], cert)?;
+            if atom.predicate != "depends_on" || atom != node.conclusion {
+                return Err(ProofError::Shape);
+            }
+        }
+        RuleId::DependsTransitive => {
+            if node.premises.len() != 2 {
+                return Err(ProofError::Arity(node.rule.code()));
+            }
+            if !input.transitive.iter().any(|p| p == "depends_on") {
+                return Err(ProofError::Shape);
+            }
+            let left = premise_atom(node.premises[0], cert)?;
+            let right = premise_atom(node.premises[1], cert)?;
+            if left.predicate != "depends_on"
+                || right.predicate != "depends_on"
+                || left.object != right.subject
+                || node.conclusion != Atom::new(left.subject, "depends_on", right.object)
+            {
+                return Err(ProofError::Shape);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_constraint_unique(
+    cert: &Certificate,
+    node: &ProofNode,
+    input: &ProofInput,
+) -> Result<(), ProofError> {
+    if node.premises.len() < 2 {
+        return Err(ProofError::Arity(node.rule.code()));
+    }
+    let Premise::Leaf(domain_index) = node.premises[0] else {
+        return Err(ProofError::Shape);
+    };
+    let Leaf::Domain { var, .. } = cert.leaves.get(domain_index).ok_or(ProofError::PremiseRef)?
+    else {
+        return Err(ProofError::Shape);
+    };
+    if var != &node.conclusion.subject || node.conclusion.predicate != "value" {
+        return Err(ProofError::Shape);
+    }
+    let mut cited = Vec::new();
+    for premise in &node.premises[1..] {
+        let Premise::Leaf(index) = premise else {
+            return Err(ProofError::Shape);
+        };
+        match cert.leaves.get(*index).ok_or(ProofError::PremiseRef)? {
+            Leaf::Constraint { index, .. } => cited.push(*index),
+            _ => return Err(ProofError::Shape),
+        }
+    }
+    cited.sort_unstable();
+    let all: Vec<usize> = (0..input.constraints.len()).collect();
+    if cited != all {
+        return Err(ProofError::Shape);
+    }
+    let decided = decided_value(input, var).ok_or(ProofError::Shape)?;
+    if decided != node.conclusion.object {
+        return Err(ProofError::Shape);
+    }
+    Ok(())
 }
 
 fn check_result(cert: &Certificate, input: &ProofInput) -> Result<Verified, ProofError> {
@@ -644,6 +688,15 @@ fn check_result(cert: &Certificate, input: &ProofInput) -> Result<Verified, Proo
             if input.query.subject != cert.conclusion.subject
                 || input.query.predicate != "value"
                 || cert.conclusion.predicate != "value"
+            {
+                return Err(ProofError::Query);
+            }
+            cert.conclusion.object.clone()
+        }
+        RuleId::DependsEdge | RuleId::DependsTransitive => {
+            if input.query.subject != cert.conclusion.subject
+                || input.query.predicate != "reachable"
+                || cert.conclusion.predicate != "depends_on"
             {
                 return Err(ProofError::Query);
             }
@@ -767,6 +820,26 @@ impl ProofBuilder {
         self.nodes.len() - 1
     }
 
+    /// Proves one dependency edge.
+    pub(crate) fn edge(&mut self, relation_leaf: usize, conclusion: Atom) -> usize {
+        self.nodes.push(ProofNode {
+            rule: RuleId::DependsEdge,
+            premises: vec![Premise::Leaf(relation_leaf)],
+            conclusion,
+        });
+        self.nodes.len() - 1
+    }
+
+    /// Composes two reachability proofs (a node and a further premise).
+    pub(crate) fn transitive(&mut self, left: usize, right: Premise, conclusion: Atom) -> usize {
+        self.nodes.push(ProofNode {
+            rule: RuleId::DependsTransitive,
+            premises: vec![Premise::Node(left), right],
+            conclusion,
+        });
+        self.nodes.len() - 1
+    }
+
     /// Asserts the negation of `conclusion` from one negative relation leaf.
     pub(crate) fn negation(&mut self, relation_leaf: usize, conclusion: Atom) -> usize {
         self.nodes.push(ProofNode {
@@ -831,6 +904,7 @@ mod tests {
             rules: vec![rule()],
             domains: Vec::new(),
             constraints: Vec::new(),
+            transitive: Vec::new(),
             candidates: vec!["yes".into(), "no".into()],
             query: atom("a", "implies", "c"),
         }
@@ -1002,6 +1076,7 @@ mod tests {
                     end: 65,
                 },
             ],
+            transitive: Vec::new(),
             candidates: vec!["red".into(), "blue".into()],
             query: atom("v0", "value", ""),
         }
@@ -1045,5 +1120,32 @@ mod tests {
         let mut narrow = input;
         narrow.candidates = vec!["blue".into()];
         assert_eq!(verify(&constraint_cert("red", true), &narrow), Err(ProofError::Candidate));
+    }
+
+    #[test]
+    fn dependency_composition_verifies_and_rejects_a_broken_join() {
+        let relations = vec![
+            relation(0, "a", "depends_on", "b", true),
+            relation(1, "b", "depends_on", "c", true),
+        ];
+        let input = ProofInput {
+            relations: relations.clone(),
+            rules: Vec::new(),
+            domains: Vec::new(),
+            constraints: Vec::new(),
+            transitive: vec!["depends_on".into()],
+            candidates: vec!["c".into()],
+            query: atom("a", "reachable", ""),
+        };
+        let build = |conclusion: Atom| {
+            let mut b = ProofBuilder::default();
+            let e0 = b.relation(0, &relations[0]);
+            let e1 = b.relation(1, &relations[1]);
+            let edge = b.edge(e0, atom("a", "depends_on", "b"));
+            b.transitive(edge, Premise::Leaf(e1), conclusion);
+            b.finish("c".into()).expect("certificate")
+        };
+        assert!(verify(&build(atom("a", "depends_on", "c")), &input).is_ok());
+        assert_eq!(verify(&build(atom("a", "depends_on", "b")), &input), Err(ProofError::Shape));
     }
 }

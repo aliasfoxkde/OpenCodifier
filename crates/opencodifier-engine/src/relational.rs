@@ -40,7 +40,7 @@ use crate::classifier::{Classifier, LexicalClassifier};
 use crate::error::EngineError;
 use crate::facts::{
     ConstraintEvidence, EvidenceAtom, Health, RelationalFact, Timestamp, extract,
-    extract_constraint_evidence, extract_horn_evidence,
+    extract_constraint_evidence, extract_dependency_evidence, extract_horn_evidence,
 };
 use crate::proof::{Premise, ProofBuilder, ProofInput, verify};
 
@@ -96,6 +96,9 @@ impl RelationalSolver {
         if let Some(answer) = finite_constraints(question, state) {
             proven.push(answer);
         }
+        if let Some(answer) = relation_reachability(question, state) {
+            proven.push(answer);
+        }
         let first = proven.first()?;
         proven.iter().all(|answer| answer == first).then(|| first.clone())
     }
@@ -114,6 +117,23 @@ impl Classifier for RelationalSolver {
         let DecisionQuestion::Choice(choice) = question else {
             return self.inner.decide(state, question);
         };
+        if dependency_conflict(choice, state) {
+            // Contradicted dependency evidence must not be accepted with
+            // confidence; a uniform distribution routes through the
+            // existing policy (verify/abstain) without a new outcome.
+            let count = u32::try_from(choice.candidates().len().max(1)).map_or(1.0, f64::from);
+            let pairs: Vec<(String, f64)> = choice
+                .candidates()
+                .iter()
+                .map(|candidate| (candidate.id().as_str().to_owned(), 1.0 / count))
+                .collect();
+            return Distribution::from_pairs(pairs).map_err(|error| {
+                EngineError::InvalidDistribution {
+                    question: question.id().to_string(),
+                    reason: error.to_string(),
+                }
+            });
+        }
         let Some(answer) = Self::prove(choice, state) else {
             return self.inner.decide(state, question);
         };
@@ -242,6 +262,7 @@ fn horn_implication(question: &ChoiceQuestion, state: &State) -> Option<String> 
         rules,
         domains: Vec::new(),
         constraints: Vec::new(),
+        transitive: Vec::new(),
         candidates: question.candidates().iter().map(|c| c.id().as_str().to_string()).collect(),
         query: target.clone(),
     };
@@ -291,10 +312,7 @@ fn solve_decided(
     let mut current = BTreeMap::new();
     enumerate_assignments(&vars, 0, constraints, &mut current, &mut solutions);
     let first = solutions.first()?.get(target)?.clone();
-    solutions
-        .iter()
-        .all(|assignment| assignment.get(target) == Some(&first))
-        .then_some(first)
+    solutions.iter().all(|assignment| assignment.get(target) == Some(&first)).then_some(first)
 }
 
 fn enumerate_assignments(
@@ -359,6 +377,7 @@ fn finite_constraints(question: &ChoiceQuestion, state: &State) -> Option<String
         rules: Vec::new(),
         domains: domains.clone(),
         constraints: constraints.clone(),
+        transitive: Vec::new(),
         candidates,
         query: EvidenceAtom::new(var, "value", ""),
     };
@@ -377,6 +396,136 @@ fn finite_constraints(question: &ChoiceQuestion, state: &State) -> Option<String
     let certificate = builder.finish(value.clone())?;
     verify(&certificate, &input).ok()?;
     Some(value)
+}
+
+/// True when the question asks about dependencies and the evidence states
+/// the same edge both positively and negatively. Closed and private: no
+/// other question family is affected.
+fn dependency_conflict(question: &ChoiceQuestion, state: &State) -> bool {
+    let lowered = question.text().to_ascii_lowercase();
+    if !(lowered.contains("dependency")
+        || lowered.contains("upstream")
+        || lowered.contains("depends"))
+    {
+        return false;
+    }
+    let relations = extract_dependency_evidence(state.text());
+    let positive: BTreeSet<(&str, &str)> = relations
+        .iter()
+        .filter(|r| r.positive)
+        .map(|r| (r.atom.subject.as_str(), r.atom.object.as_str()))
+        .collect();
+    relations
+        .iter()
+        .filter(|r| !r.positive)
+        .any(|r| positive.contains(&(r.atom.subject.as_str(), r.atom.object.as_str())))
+}
+
+/// Reachability over stated dependencies: answers which ballot candidate is
+/// reachable from the question's source, only from a verified
+/// `DependsEdge`/`DependsTransitive` certificate.
+///
+/// The operator is gated on a dependency cue in the question text and on a
+/// single source entity that is not itself a candidate. Multiple reachable
+/// candidates (a tie), no reachable candidate or any verification failure
+/// delegate.
+fn relation_reachability(question: &ChoiceQuestion, state: &State) -> Option<String> {
+    let asked = question.text();
+    let lowered = asked.to_ascii_lowercase();
+    if !(lowered.contains("dependency")
+        || lowered.contains("upstream")
+        || lowered.contains("depends"))
+    {
+        return None;
+    }
+    let relations = extract_dependency_evidence(state.text());
+    if relations.is_empty() {
+        return None;
+    }
+    let candidates: Vec<String> =
+        question.candidates().iter().map(|c| c.id().as_str().to_string()).collect();
+    let names: BTreeSet<&str> =
+        relations.iter().flat_map(|r| [r.atom.subject.as_str(), r.atom.object.as_str()]).collect();
+    let mentioned = question_entities(asked, &names);
+    let sources: Vec<&String> =
+        mentioned.iter().filter(|name| !candidates.contains(name)).collect();
+    let [source] = sources.as_slice() else {
+        return None;
+    };
+    let source = source.as_str();
+
+    let mut adjacency: BTreeMap<&str, Vec<(&str, usize)>> = BTreeMap::new();
+    let mut denied: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for (index, relation) in relations.iter().enumerate() {
+        if relation.positive {
+            adjacency
+                .entry(relation.atom.subject.as_str())
+                .or_default()
+                .push((relation.atom.object.as_str(), index));
+        } else {
+            denied.insert((relation.atom.subject.as_str(), relation.atom.object.as_str()));
+        }
+    }
+    let mut parent: BTreeMap<&str, (&str, usize)> = BTreeMap::new();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut queue: std::collections::VecDeque<&str> = std::collections::VecDeque::new();
+    seen.insert(source);
+    queue.push_back(source);
+    while let Some(node) = queue.pop_front() {
+        for (next, index) in adjacency.get(node).cloned().unwrap_or_default() {
+            if seen.insert(next) {
+                parent.insert(next, (node, index));
+                queue.push_back(next);
+            }
+        }
+    }
+    let reachable: Vec<&String> =
+        candidates.iter().filter(|c| parent.contains_key(c.as_str())).collect();
+    let [target] = reachable.as_slice() else {
+        return None;
+    };
+    let target = (*target).clone();
+
+    let mut nodes: Vec<&str> = vec![target.as_str()];
+    let mut edges: Vec<usize> = Vec::new();
+    let mut cursor = target.as_str();
+    while cursor != source {
+        let (previous, index) = *parent.get(cursor)?;
+        edges.push(index);
+        nodes.push(previous);
+        cursor = previous;
+    }
+    nodes.reverse();
+    edges.reverse();
+    if nodes.windows(2).any(|pair| denied.contains(&(pair[0], pair[1]))) {
+        return None;
+    }
+
+    let input = ProofInput {
+        relations: relations.clone(),
+        rules: Vec::new(),
+        domains: Vec::new(),
+        constraints: Vec::new(),
+        transitive: vec!["depends_on".into()],
+        candidates,
+        query: EvidenceAtom::new(source, "reachable", ""),
+    };
+    let mut builder = ProofBuilder::default();
+    let first = edges[0];
+    let leaf = builder.relation(first, &relations[first]);
+    let mut root = builder.edge(leaf, EvidenceAtom::new(nodes[0], "depends_on", nodes[1]));
+    for step in 1..edges.len() {
+        let index = edges[step];
+        let leaf = builder.relation(index, &relations[index]);
+        root = builder.transitive(
+            root,
+            Premise::Leaf(leaf),
+            EvidenceAtom::new(nodes[0], "depends_on", nodes[step + 1]),
+        );
+    }
+    let certificate = builder.finish(target.clone())?;
+    verify(&certificate, &input).ok()?;
+    Some(target)
 }
 
 /// Entity names mentioned in `text`, in order, deduplicated.
@@ -985,5 +1134,96 @@ mod tests {
         let distribution = finite_decide(&solver, text, &["red", "blue"]);
         assert_eq!(distribution.top().key, "red");
         assert_eq!(distribution.top().probability, 1.0);
+    }
+
+    fn reach_choice(asked: &str, candidates: &[&str]) -> ChoiceQuestion {
+        ChoiceQuestion::new(
+            "q",
+            asked,
+            candidates
+                .iter()
+                .map(|name| Candidate::new((*name).to_owned(), (*name).to_owned()))
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap(),
+        )
+        .unwrap()
+    }
+
+    fn reach_decide(
+        solver: &RelationalSolver,
+        text: &str,
+        asked: &str,
+        candidates: &[&str],
+    ) -> Distribution {
+        solver
+            .decide(
+                &State::from_text(text),
+                &DecisionQuestion::Choice(reach_choice(asked, candidates)),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn proves_reachable_dependency_candidate() {
+        let solver = RelationalSolver::lexical();
+        let text = "a depends on b. b depends on c. c depends on d.";
+        let distribution = reach_decide(
+            &solver,
+            text,
+            "Which component is an upstream dependency of a?",
+            &["d", "x", "y"],
+        );
+        assert_eq!(distribution.top().key, "d");
+        assert_eq!(distribution.top().probability, 1.0);
+    }
+
+    #[test]
+    fn dependency_reachability_handles_direct_edges_and_cycles() {
+        let solver = RelationalSolver::lexical();
+        let direct = reach_decide(
+            &solver,
+            "a depends on b.",
+            "Which component is an upstream dependency of a?",
+            &["b"],
+        );
+        assert_eq!(direct.top().key, "b");
+        assert_eq!(direct.top().probability, 1.0);
+
+        let cycle = reach_decide(
+            &solver,
+            "a depends on b. b depends on a.",
+            "Which component is an upstream dependency of a?",
+            &["b"],
+        );
+        assert_eq!(cycle.top().key, "b");
+        assert_eq!(cycle.top().probability, 1.0);
+    }
+
+    #[test]
+    fn dependency_reachability_delegates_on_tie_no_cue_and_missing_source() {
+        let text = "a depends on b. b depends on c. c depends on d.";
+        let state = State::from_text(text);
+        let tie = reach_choice("Which component is an upstream dependency of a?", &["c", "d"]);
+        assert_eq!(relation_reachability(&tie, &state), None);
+
+        let no_cue = reach_choice("Which component is the root cause?", &["d"]);
+        assert_eq!(relation_reachability(&no_cue, &state), None);
+
+        let missing_source =
+            reach_choice("Which component is an upstream dependency of z?", &["d"]);
+        assert_eq!(relation_reachability(&missing_source, &state), None);
+    }
+
+    #[test]
+    fn dependency_conflict_is_not_accepted() {
+        let solver = RelationalSolver::lexical();
+        let text = "a depends on b. a does not depend on b. b depends on c.";
+        let distribution = reach_decide(
+            &solver,
+            text,
+            "Which component is an upstream dependency of a?",
+            &["b", "c"],
+        );
+        assert!(distribution.top().probability <= 0.5);
     }
 }
