@@ -187,7 +187,6 @@ impl CliError {
     }
 
     /// The exit code this failure maps onto.
-    #[must_use]
     pub fn exit_code(&self) -> ExitCode {
         match self {
             Self::Input { .. } => ExitCode::from(EXIT_INPUT),
