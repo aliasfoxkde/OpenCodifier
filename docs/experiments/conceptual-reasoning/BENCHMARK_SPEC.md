@@ -1,119 +1,164 @@
 # Benchmark Specification: Conceptual Reasoning v1
 
-**Status:** proposed benchmark contract; generator implementation pending.  
-**Canonical location:** crates/opencodifier-itemgen for generation and oracle code; emitted immutable artifacts under benchmarks/conceptual-reasoning/.
+**Status:** proposed, subject to Phase 0/1 audit.  
+**Pilot families:** relation composition, explicit polarity/Horn-style implication, small finite constraints.  
+**Evaluation root:** benchmarks/conceptual-reasoning/  
+**Independent oracle:** benchmark-only package under benchmarks/conceptual-reasoning/oracle/
 
-## 1. What this benchmark must establish
+## 1. Questions the benchmark must answer
 
-The experiment needs to distinguish genuine compositional improvement from better matching of familiar sentence templates.
+1. Can the engine combine concepts and relations across held-out compositions, rather than match familiar sentence templates?
+2. Can it identify necessary evidence and ignore irrelevant evidence?
+3. Does changing a necessary premise produce the correct answer change?
+4. Do meaning-preserving transformations leave the result invariant?
+5. Does it distinguish positive evidence, explicit negation, contradiction, unknown and insufficient evidence?
+6. Can every conclusion marked as proven carry a valid provenance-linked proof?
+7. Does a code-only improvement retain the low-latency advantage?
+8. Which layer failed: extraction, normalization, question focus, inference, proof checking, candidate alignment or policy?
 
-It must answer:
+A single aggregate accuracy number is insufficient.
 
-1. Can the engine correctly combine multiple concepts and relations when the composition was not present in development examples?
-2. Can it identify which evidence is relevant and ignore irrelevant evidence?
-3. Does a minimal change to a necessary premise change the answer when it should?
-4. Does a meaning-preserving change leave the answer unchanged?
-5. Does it recognize missing, contradictory, tied, or insufficient evidence and abstain rather than manufacture certainty?
-6. Are accepted conclusions accompanied by valid, provenance-linked proof certificates?
-7. Does the gain remain useful at deterministic-engine latency?
+## 2. Baseline surfaces
 
-The benchmark is separate from the existing 120-item locked suite, JevBench-231, and jabr OOD evaluation. Those existing boards remain unchanged.
+This benchmark is separate from the existing 120-item locked internal suite, JevBench-231 public split, jabr OOD evaluation and model-training corpora. Existing boards must remain unchanged and be re-run for anti-regression.
 
-## 2. Target dataset size and families
+Values recorded at the audited base commit:
 
-Generate 4,000 canonical base scenarios for v1: 8 families × 500 scenarios. This is a target for the first complete dataset, not a claim that these records already exist.
+| Surface | System | Result | Recorded latency |
+|---|---|---:|---:|
+| Internal 120-item suite | zero-ML engine overall | 0.683 | 1.3 ms p50 |
+| Internal relational-compositional class | zero-ML engine | 0.950 | 1.3 ms p50 |
+| JevBench-231 | deterministic engine | 0.3766 | 2.0 ms p50 |
+| JevBench-231 | E1-E Qwen3.5-2B verdict-slot LoRA | 0.6840 | 0.58 s p50 |
+| Internal holdout suite | E1-E | 0.8083 | model-tier latency |
 
-| Family | Scope | Examples of required operations |
+The 0.950 figure is only the internal relational-compositional class. It is not whole-suite or JevBench accuracy.
+
+Sources of truth: docs/BENCHMARKS.md, benchmarks/decision-model/results/REPORT.md and benchmarks/decision-model/README.md.
+
+## 3. Existing generator caveat
+
+The current opencodifier-itemgen package generates a useful solver-verified training corpus. Its verifier calls the production extractor and RelationalSolver; its generation loop retries items that fail verification.
+
+Do not reuse it as the gold-label oracle. That would make benchmark labels dependent on the system being tested and could discard valid scenarios the current engine cannot solve.
+
+The new oracle must:
+- Have no dependency on opencodifier-engine, opencodifier-core or opencodifier-itemgen.
+- Use independent latent-world types and reference semantics.
+- Not call production extraction, solver, proof verifier or candidate scorer.
+- Never discard a semantically valid scenario because production parsing/inference fails.
+- Produce labels and witnesses/counterexamples from the latent world.
+
+Production parser/solver results are evaluated against the oracle, not used to certify it.
+
+## 4. Pilot families and deferred scope
+
+Start with three families:
+
+| Pilot family | Required semantics | Initial operations |
 |---|---|---|
-| Relation chains | Dependencies, precedence, reachability, implication chains | Composition, transitive closure where valid, path reasoning |
-| Polarity and negation | Explicit positive/negative facts, necessary/sufficient conditions | Negation handling, contradiction detection, scope preservation |
-| Constraints | Required, forbidden, mutually exclusive, capacity and assignment constraints | Constraint propagation, elimination, satisfiability |
-| Sets and quantification | Membership, inclusion, all/some/none, exactly/at-least/at-most | Set operations, quantifier scope, cardinality |
-| Aggregation and comparison | Counts, thresholds, extrema, rankings | Arithmetic, argmax/argmin, tie detection |
-| Temporal reasoning | Before/after, deadlines, intervals, explicit event order | Partial-order reasoning, interval constraints |
-| Evidence and provenance | Multiple sources, duplicate evidence, source identity, conflicting claims | Evidence selection, support/contradiction, provenance retention |
-| Unknown and ambiguity | Missing premises, underdetermined outcomes, cycles, unresolved conflicts | Open-world handling, proof failure, abstain/verify |
+| Relation composition | Typed relations with declared properties; cycles and disconnected components | Reachability/composition only where valid |
+| Polarity and implications | Explicit positive/negative evidence; implication direction and scope | Horn-style chaining; contradiction preservation |
+| Finite constraints | Small finite domains with exact constraints | Elimination, propagation, unique solution, unsatisfiable/tied outcomes |
 
-Every family must include single-step controls, multi-step cases, distractors, hard negatives, and cases that cannot be answered from the supplied evidence.
+Unknown, contradiction, tie and insufficient-evidence cases are cross-cutting labels.
 
-Do not treat every relation as transitive. The generator must declare the algebraic properties of each relation explicitly.
+Defer general-purpose SAT/SMT solving, broad quantification, general argumentation, temporal interval algebra, continuous/noisy dynamics and a generic proof DSL. Add a family only after a measured residual justifies it.
 
-## 3. Metamorphic and counterfactual variants
+## 5. Two evaluation tracks
 
-Each canonical scenario belongs to a scenario group. Generate linked variants for the following conditions:
+### Track A — inference-only
+Pass typed facts and questions derived from the latent world directly to internal test interfaces for the reasoning component. This isolates inference from text extraction.
 
-- **FLIP:** change exactly one answer-determining premise or constraint so the gold answer changes. Both the original and changed item must be scored; a successful flip requires both answers correct.
-- **HOLD:** apply meaning-preserving transformations: reorder premises, rename entities consistently, add irrelevant facts, add harmless duplicates where duplicate semantics permit, or use a separately registered equivalent wording. The answer and proof obligation must remain equivalent.
-- **TRANSFER:** hold the underlying reasoning structure constant while moving to a held-out domain vocabulary, entity type, or operator composition.
-- **ABSTAIN:** remove a necessary premise, introduce a genuine tie, or add an unresolved contradiction. The expected result is the policy-appropriate abstain/verify outcome, not a forced answer.
+- Test adapters must not become public APIs.
+- Convert oracle types to engine types through an explicit test adapter.
+- Keep the oracle independent.
+- Include candidate alignment and proof verification.
+- If this requires distorting production architecture, document the limitation rather than creating a public benchmark-only schema.
 
-A transformation must be validated against the independent oracle before it is admitted. A paraphrase is not a HOLD merely because it looks similar to a human reader.
+### Track B — end-to-end
+Render the same latent worlds into state text and run them through actual extraction and decision pipeline.
 
-Pair IDs and parent scenario IDs must be retained in the dataset. All members of a pair or group must remain in the same split.
+Record oracle facts, production-extracted facts, extraction omissions/additions, proof attempt/certificate, final distribution and policy outcome.
 
-## 4. Split policy and leakage controls
+Do not generate only examples the production parser can handle. Parser failure is a valid benchmark failure.
 
-Use group-level splits, not random row splits:
+## 6. Scenarios and transformations
 
-- Train: 60% of scenario groups.
-- Development: 20% of scenario groups.
-- Hidden test: 20% of scenario groups.
+Each scenario has a stable group ID. All variants and descendants remain in the same split.
 
-The hidden test must additionally include three separately reported challenge subsets:
+- **FLIP:** change one answer-determining fact/constraint so the expected result changes. Strict success requires both pair members correct.
+- **HOLD:** reorder premises, rename entities consistently, add irrelevant facts, or use a registered semantic-equivalent wording. The result remains unchanged.
+- **TRANSFER:** preserve formal structure but use held-out domain vocabulary, template or operator composition.
+- **ABSTAIN:** remove a necessary premise, create a real tie, or introduce unresolved conflict/underdetermination.
 
-1. **Template-held-out:** surface grammar templates not used in train or development.
-2. **Composition-held-out:** familiar primitive operators combined in unseen sequences or structures.
-3. **Domain-held-out:** unfamiliar entity names and domain vocabulary with the same formal semantics.
+The independent oracle validates every transformation. Similar wording alone is not enough to call a variant HOLD.
 
-The split key must include template family, operator signature, and scenario-group identity. Entity names, paraphrase siblings, FLIP/HOLD pairs, and generated descendants may not cross a split boundary.
+Include positive/negative examples, one- and multi-step examples, hard negatives, cycles, disconnected components, out-of-ballot candidates, irrelevant-evidence growth, duplicate statements where semantics are defined, unknowns and contradictions.
 
-Use fixed, recorded seeds. Keep the hidden-test seed and generated artifacts outside the training process. Publish SHA-256 manifests for every emitted dataset and oracle version. A future model may use the training split; the deterministic engine must not receive handwritten exceptions derived from hidden examples.
+## 7. Split and leakage policy
 
-## 5. Independent oracle
+Use group-aware splits. Keep every base scenario, FLIP/HOLD twin, paraphrase, domain rendering and descendant together.
 
-The oracle must not call RelationalSolver, the new proof verifier, or any engine inference function to decide the expected answer. Otherwise the benchmark risks verifying the implementation against itself.
+Create separately reported evaluation subsets:
+1. In-distribution group holdout: unseen groups, familiar templates/domains/operator signatures.
+2. Template-held-out: templates absent from train/development.
+3. Composition-held-out: operator compositions absent from train/development.
+4. Domain-held-out: entity vocabulary/domain absent from train/development.
 
-Generate each scenario from a latent world model containing:
-- Canonical entities and typed relations.
-- Explicit positive and negative facts.
-- Declared relation properties and constraints.
-- The intended question and candidate set.
-- The expected result, including whether the evidence is sufficient.
-- An independently generated witness or counterexample.
+A random group split does not establish composition/domain transfer. Audit overlap across scenario ancestry, normalized fact graphs, template IDs, operator signatures/compositions, entity vocabulary, domains, questions and candidate descriptions.
 
-Compute the gold result from the latent world model using reference semantics in opencodifier-itemgen. Generate expected proof obligations and evidence IDs separately from the production verifier. Differential tests then compare the production engine with the independent oracle.
+Keep challenge labels orthogonal where possible and report intersections; overlapping challenge labels are not independent observations.
 
-The oracle itself needs unit tests, metamorphic tests, and hand-reviewed examples. Every operator must include positive, negative, boundary, tie, contradiction, and missing-evidence cases.
+Prefer an independent evaluator to reserve confirmatory seed/manifests until implementation freeze. Without one, call the set held-out, not blind. Publish seed and manifest after final evaluation for reproducibility.
 
-For any item where the question is not fully determined by the world model, the oracle must emit unknown/ambiguous rather than guessing.
+## 8. Sample size and statistical protocol
 
-## 6. Proposed record schema
+Do not fix total dataset size before inspecting the pilot's paired disagreement profile.
 
-The emitted format should be versioned JSONL. The following is illustrative; implementation should reuse existing itemgen conventions where possible rather than introducing a second dataset framework.
+1. Generate a small pilot for semantics, schema, renderer and oracle validation. Pilot size is not an accuracy claim.
+2. Use development data to estimate baseline accuracy and paired disagreement.
+3. Choose the minimum practically important effect before confirmatory evaluation. The initial +8 pp target is proposed, not a power calculation.
+4. Calculate sample size for 80% power and two-sided 5% significance using paired, group-level outcomes.
+5. Freeze endpoint, sample size, method, seeds and secondary comparison policy.
+6. Use a pre-registered paired test and/or scenario-group bootstrap. Do not treat variants from one group as independent.
+7. Control multiple comparisons for secondary family/subset claims or label them exploratory.
+8. Use multiple generation seeds for robustness, not as a substitute for power.
+
+If power requirements are impractical, narrow the claim or report an exploratory result. Do not lower the threshold after confirmatory results are opened.
+
+## 9. Independent oracle methodology
+
+The oracle latent-world model contains entities, typed relations, explicit polarity/provenance, finite-domain constraints, question/candidates, expected outcome and independent witness/counterexample.
+
+Use reference algorithms that differ materially from the production implementation. For example, if production uses graph traversal, the reference may use a separately implemented reachability matrix or bounded path enumeration over small generated worlds.
+
+Avoid shared semantic helpers between oracle and production. Shared serialization/stable IDs are acceptable; shared rule evaluation is not.
+
+Validate the oracle with unit tests, hand-calculated examples, internal metamorphic checks, mutation tests and human review of a stratified sample. The oracle is software and can be wrong; independence and review reduce common-mode errors but do not make it infallible.
+
+## 10. Versioned record shape
+
+Use versioned JSONL. Illustrative record:
 
 ~~~json
 {
   "schema_version": 1,
   "id": "cr-v1-rel-000001",
   "scenario_group": "rel-chain-0042",
-  "split": "hidden_test",
-  "family": "relation_chain",
+  "family": "relation_composition",
   "domain": "service_dependencies",
   "template_id": "dependency-chain-v2",
   "operator_signature": ["depends_on", "transitive_reachability"],
   "seed": 20261212,
   "state_text": "billing depends on catalog. dispatch depends on billing.",
-  "facts": [
-    {
-      "id": "f1",
-      "kind": "relation",
-      "subject": "billing",
-      "predicate": "depends_on",
-      "object": "catalog",
-      "polarity": "positive",
-      "source_id": "s1"
-    }
-  ],
+  "world": {
+    "entities": ["billing", "catalog", "dispatch"],
+    "relations": [
+      {"subject": "billing", "predicate": "depends_on", "object": "catalog"},
+      {"subject": "dispatch", "predicate": "depends_on", "object": "billing"}
+    ]
+  },
   "question": {
     "type": "choice",
     "text": "Which component is an upstream dependency of dispatch?",
@@ -122,8 +167,7 @@ The emitted format should be versioned JSONL. The following is illustrative; imp
   "expected": {
     "status": "proven",
     "answer_id": "catalog",
-    "support_ids": ["f1", "f2"],
-    "proof_template": "dependency-transitivity-v1"
+    "witness_id": "witness-0001"
   },
   "perturbation": {
     "kind": "base",
@@ -132,62 +176,53 @@ The emitted format should be versioned JSONL. The following is illustrative; imp
 }
 ~~~
 
-The complete schema should include source spans, oracle version, generator version, and perturbation metadata. Do not add ungrounded confidence numbers to gold labels. Unknown and contradiction are explicit states, not empty or missing answer strings.
+Actual schema must distinguish positive, explicit negative, unknown, conflict and underdetermined. Include source spans, oracle/generator versions, stable IDs and manifest references. Never invent confidence numbers as gold labels.
 
-## 7. Metrics
+## 11. Metrics
 
-Report aggregate results and per-family/per-subset results.
+Report overall and per family, depth, challenge subset and outcome.
 
 | Metric | Definition |
 |---|---|
-| Exact decision accuracy | Correct typed answer/outcome divided by all cases |
-| Proof precision | Accepted proof certificates whose conclusions follow from their cited premises |
-| Proof coverage | Cases correctly answered with a valid proof divided by all cases |
-| Unsupported-proof rate | Accepted proofs that do not follow from cited premises; target is exactly zero |
-| Evidence precision/recall | Correctness and completeness of cited supporting evidence |
-| FLIP strict-pair accuracy | Both original and counterfactual members correct |
-| HOLD invariance | Same correct result across all semantics-preserving variants |
-| Transfer accuracy | Accuracy on held-out domains and compositions |
-| Abstention quality | Correct abstain/verify behavior on insufficient, tied, or contradictory cases |
-| Selective risk / coverage | Error among accepted cases at each coverage level |
-| Calibration | ECE and Brier score for non-proof delegated distributions |
-| Latency | Warm p50/p95 plus cold-start and worst-case bounded-search latency |
-| Determinism | Exact output and proof-certificate replay equality |
+| Exact inference accuracy | Correct inference result from typed facts |
+| End-to-end decision accuracy | Correct final typed decision after parsing and policy |
+| Extraction precision/recall | Production facts versus oracle facts |
+| Proof precision | Correctness of accepted proof certificates |
+| Proof coverage | Cases correctly answered with verified proof |
+| Invalid-proof rate | Accepted proof whose conclusion does not follow; zero observed is necessary, not universal proof |
+| Provenance integrity | Correct source evidence and rule ancestry |
+| FLIP strict-pair accuracy | Both original and changed examples correct |
+| HOLD invariance | Same correct result across semantic-preserving variants |
+| Transfer accuracy | Performance on held-out templates/compositions/domains |
+| Abstention quality | Appropriate no-proof/delegation/verify/abstain outcomes |
+| False acceptance | Wrong answer accepted on unknown/conflict/tie cases |
+| Selective risk/coverage | Error among accepted decisions by coverage |
+| Calibration | ECE/Brier for delegated distributions, not exact proofs |
+| Latency | Warm p50/p95, cold-start and bounded worst case |
+| Determinism | Exact replay of decision and canonical proof artifact |
 
-A perfect proof-validity score does not imply perfect fact extraction. Report extraction errors separately from inference errors and policy-gate errors.
+Keep no-proof, delegated guess, verify, abstain and proven results distinct. Delegation is not abstention.
 
-## 8. Required slices
+## 12. Anti-regression and artifact rules
 
-At minimum, report:
-- One-step versus two-to-eight-step reasoning depth.
-- Primitive operator versus composed operator.
-- In-distribution versus each held-out subset.
-- Positive, negative, contradictory, and unknown evidence.
-- Candidate-set size and candidate-order position.
-- Irrelevant-evidence volume.
-- Premise order and entity renaming.
-- Unique winner versus tie.
-- Each family crossed with FLIP/HOLD/TRANSFER/ABSTAIN.
+Re-run:
+- The committed 120-item internal suite using its established runner.
+- JevBench-231 using the repository's official method.
+- jabr OOD if shared paths likely affect that board.
 
-Also include a failure ledger with input, extracted facts, chosen operators, proof certificate, expected result, actual result, and classified root cause.
+For the first promotion candidate, require no new wrong predictions on exact frozen internal and JevBench items. Report every changed item and paired comparison; a rounded tolerance smaller than one item is meaningless.
 
-## 9. Existing benchmarks and anti-regression
+Keep raw outputs outside the source tree where existing conventions require it. Commit compact report, input/generator manifests, hashes, commands and environment record.
 
-Before any implementation change, reproduce:
-- The existing internal locked suite and its per-class results.
-- JevBench-231 with the repository's official harness and exact pinned configuration.
-- The current zero-ML engine and E1-E reference arms where available.
+## 13. Dataset acceptance
 
-Do not add the new records to an existing benchmark to make a combined number look better. Publish the new suite as its own board. Preserve the old result artifacts and manifests.
-
-## 10. Dataset acceptance
-
-The dataset is not ready for model or engine tuning until:
-- Every record passes schema validation.
-- All group and split leakage tests pass.
-- Every FLIP/HOLD transformation is validated by the independent oracle.
-- Every gold proof witness can be checked by a separate reference checker.
-- Unknown, contradiction, tie, and incomplete-evidence labels are represented in every relevant family.
-- The same seed and generator version produce byte-identical canonical records.
-- A small human-reviewed sample from every family is checked against the intended semantics.
-- The manifest records generator, oracle, schema, seed, and content hashes.
+- Independent oracle has no production crate dependency.
+- Gold semantics are not derived from production extractor or solver.
+- Production failures are not filtered from generated records.
+- Schema and latent-world validation pass.
+- Group/template/composition/domain leakage checks pass.
+- FLIP/HOLD/TRANSFER/ABSTAIN are independently validated.
+- Unknown/conflict/tie/incomplete evidence are represented.
+- Fixed seed/version emits byte-identical canonical data.
+- Stratified human-reviewed sample passes.
+- Manifest records schema, oracle, generator, seeds, splits and SHA-256 hashes.

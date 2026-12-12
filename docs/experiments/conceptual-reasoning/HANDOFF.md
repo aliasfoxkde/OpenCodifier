@@ -1,81 +1,109 @@
-# Coding-Agent Handoff: Conceptual Reasoning Experiment
+# Agent Handoff: Begin Conceptual Reasoning Experiment
 
 ## Assignment
 
-Implement the first code-only experiment described in this directory on branch experimental/conceptual-reasoning. The objective is to test a proof-centered deterministic improvement to OpenCodifier, not to create a new model or parallel engine.
+Start implementation from this design branch in a **new Git branch and separate worktree**. Do not work directly on experimental/conceptual-reasoning.
 
-Read first:
-1. README.md
-2. BENCHMARK_SPEC.md
-3. EXPERIMENT_MATRIX.md
-4. LEAN_AND_PROOF_ARCHITECTURE.md
+Repository: https://github.com/aliasfoxkde/OpenCodifier  
+Design branch: experimental/conceptual-reasoning  
+Implementation branch: experimental/conceptual-reasoning-impl  
+Worktree: ../OpenCodifier-conceptual-reasoning
 
-## Non-negotiable constraints
+## 1. Create isolated worktree
 
-- Work only on this branch.
-- Preserve the frozen baseline and existing benchmark artifacts.
-- Do not edit the stable public v1 request/response schema.
-- Do not add a new crate or duplicate the decision pipeline.
-- Extend crates/opencodifier-itemgen for dataset generation and its independent oracle.
-- Extend crates/opencodifier-engine only at the existing facts/relational seams.
-- Do not add LoRA, a dedicated model, an adapter router, Lean as a runtime dependency, or Qwen-SVG as a dependency.
-- No question-specific fixtures in production code.
-- No silent fallback from failed proof to the next-best candidate.
-- No unknown-to-false conversion unless an explicit closed-world contract is present.
-- No unbounded graph traversal or proof search.
-- No placeholder implementation, dead alternate implementation, or duplicate function path. Make one clear implementation decision and remove superseded code when replacing it.
+From the existing OpenCodifier checkout:
 
-## Atomic task order
+~~~bash
+git fetch origin
+git status --short
+git worktree list
+git branch --list 'experimental/conceptual-reasoning-impl'
 
-### CR-01 — Baseline lock and generator audit
-- Reproduce the baseline commands and record exact commit, host, toolchain, data manifests, and outputs.
-- Inspect existing itemgen architecture and generator conventions before adding anything.
-- Confirm the existing internal suite remains byte-identical.
-- Deliver a short benchmark baseline artifact and a report of existing generator extension points.
+# Only if the implementation branch/worktree does not already exist:
+git worktree add \
+  -b experimental/conceptual-reasoning-impl \
+  ../OpenCodifier-conceptual-reasoning \
+  origin/experimental/conceptual-reasoning
 
-### CR-02 — Independent conceptual benchmark oracle
-- Implement latent-world scenario generation in opencodifier-itemgen.
-- Implement oracle evaluation independently from opencodifier-engine.
-- Start with relation-chain, polarity, and unknown/abstention families.
-- Generate linked FLIP and HOLD pairs and validate them through the oracle.
-- Add deterministic seed, group split, schema validation, and SHA-256 manifest support.
-- Do not add all eight families until the first three have valid gold semantics.
+cd ../OpenCodifier-conceptual-reasoning
+git status --short --branch
+git rev-parse HEAD
+~~~
 
-### CR-03 — Dataset audit and first hidden holdout
-- Generate the pilot dataset.
-- Run group-level leakage checks.
-- Add hand-reviewed fixtures for each implemented family.
-- Freeze manifest before any engine tuning.
-- Publish per-family counts and oracle validity.
+If the implementation branch/worktree already exists, inspect and resume safely. Do not delete, reset or overwrite it. Confirm it starts from the latest design-branch commit.
 
-### CR-04 — Minimal proof certificate
-- Design the smallest private engine representation that supports evidence leaves, rule applications, source provenance, deterministic ordering, and a root conclusion.
-- Implement an independent verifier for the initial rule set.
-- Add negative tests for invalid premises, wrong rule types, missing evidence, wrong conclusion, and stale rule registry version.
-- Keep public responses unchanged; surface only bounded execution facts in the existing trace/report path if appropriate.
+## 2. Read in this order
 
-### CR-05 — First operator expansion
-- Choose the smallest set of operators justified by CR-02/CR-03 failures.
-- Declare their semantic preconditions in one registry.
-- Add unit, property, metamorphic, and adversarial tests.
-- Compare A0/A1/A2/A3 exactly as prescribed.
+1. docs/experiments/conceptual-reasoning/FINAL_AUDIT.md
+2. docs/experiments/conceptual-reasoning/ROADMAP.md
+3. docs/experiments/conceptual-reasoning/TASKS.md
+4. docs/experiments/conceptual-reasoning/BENCHMARK_SPEC.md
+5. docs/experiments/conceptual-reasoning/EXPERIMENT_MATRIX.md
+6. docs/experiments/conceptual-reasoning/LEAN_AND_PROOF_ARCHITECTURE.md
 
-### CR-06 — Results and decision
-- Run the frozen hidden holdout once after the implementation is fixed.
-- Run all required seeds and anti-regression benchmarks.
-- Produce per-family tables, FLIP/HOLD results, proof validity, abstention, latency, and failure taxonomy.
-- State whether each hypothesis passed or failed.
-- Do not silently widen the scope or train a model to rescue a failed code-only result.
+Inspect current engine, itemgen and benchmark code before editing.
 
-## Expected deliverables
+## 3. Start with Phase 0 only
 
-- Reproducible baseline report.
-- Versioned generator and independent oracle.
-- Immutable dataset manifests and split-leakage tests.
-- Proof-certificate schema and verifier tests.
-- Per-arm benchmark artifacts.
-- A concise outcome decision: promote, continue with a bounded follow-up, or stop.
+Complete CR-000 through CR-004:
+- Audit existing itemgen/verification coupling.
+- Reproduce existing internal zero-ML baseline.
+- Reproduce JevBench-231 deterministic-engine baseline.
+- Record exact commands, environment, commit, manifests, per-item outputs and hashes.
+- Verify existing inputs and artifacts remain unchanged.
 
-## Completion rule
+Do not begin proof-engine or operator implementation before Phase 0 passes. Document discrepancies with evidence; never silently adjust the baseline.
 
-Do not stop after CR-01 or after documenting the plan. Continue through the atomic tasks in order, subject to the hard gates in EXPERIMENT_MATRIX.md. If a task fails, document the exact blocker and preserve the last passing state; do not create a competing implementation to work around it.
+## 4. Critical benchmark rule
+
+Existing opencodifier-itemgen is not an independent oracle: its verifier invokes the production extractor and RelationalSolver, and the generator retries samples that fail that verification.
+
+Do not reuse that path for new benchmark gold labels. Build a benchmark-only oracle under benchmarks/conceptual-reasoning/oracle/ with no dependency on:
+- opencodifier-engine
+- opencodifier-core
+- opencodifier-itemgen
+
+Never filter semantically valid examples because production parsing/inference fails. Those failures are what this benchmark must measure.
+
+## 5. Scope and implementation rules
+
+- First pilot: relation composition, explicit polarity/Horn-style implication, small finite constraints.
+- Unknown, contradiction, tie and missing evidence are cross-cutting outcomes.
+- Separate inference-only and end-to-end evaluations.
+- No universal reasoning DSL, generic SAT/SMT solver, eight-family engine or full QSD catalogue.
+- Extend current engine seams; do not create a duplicate pipeline or public IR.
+- Proof structures remain private; no public response/trace-version changes.
+- Proposed proof is untrusted until the verifier validates it.
+- Missing evidence is unknown unless an explicit closed-world contract applies.
+- Transitivity and other relation properties must be declared.
+- Invalid/ambiguous/out-of-budget/out-of-ballot proofs delegate; never select next-best candidate.
+- No LoRA, dedicated model, router, Lean runtime or Qwen-SVG dependency initially.
+- No placeholders, dead alternatives, duplicate methods or question-specific production fixtures.
+- If two approaches perform equivalently, keep the simpler one.
+
+## 6. Continue through the roadmap
+
+After Phase 0, work through TASKS.md in order:
+- Phase 1: independent oracle and pilot corpus.
+- Phase 2: benchmark methodology and power analysis.
+- Phase 3: minimal proof certificate/verifier.
+- Phase 4: code-only inference extension.
+- Phase 5: confirmatory evaluation and promote/continue/stop decision.
+
+Lean formalization and auxiliary LoRA are optional, evidence-gated follow-ups, not prerequisites.
+
+## 7. Deliverables and PR path
+
+For every task: make a focused commit, run relevant tests, update TASKS.md with evidence/status, record commands/seeds/hashes, and preserve frozen baselines. Keep raw run outputs outside source tree where existing conventions require it. Do not open confirmatory data before candidate/protocol freeze.
+
+Final deliverables:
+- Baseline reproduction report.
+- Independent oracle and tests.
+- Versioned pilot/confirmatory manifests.
+- Split/leakage and power-analysis report.
+- Proof certificate/verifier tests.
+- Isolated ablation results.
+- Inference-only and end-to-end benchmark report.
+- Final decision with pass/fail/inconclusive status for each hypothesis.
+
+When implementation is complete, open a PR from experimental/conceptual-reasoning-impl into experimental/conceptual-reasoning. Do not target main until a separate promotion decision approves the measured result.

@@ -168,7 +168,13 @@ are broken into sections — read top-down only as deep as you need.
 
 **Experimental work**
 
-- [Conceptual Reasoning Experiment](docs/experiments/conceptual-reasoning/README.md) — proof-centered, code-first reasoning, benchmark specification, Lean-inspired verification, and agent handoff. Experimental branch; not production policy.
+- [Conceptual Reasoning Experiment](docs/experiments/conceptual-reasoning/README.md) — entry point.
+- [Final Audit](docs/experiments/conceptual-reasoning/FINAL_AUDIT.md) — findings, risks and scope corrections.
+- [Roadmap](docs/experiments/conceptual-reasoning/ROADMAP.md) — phase gates.
+- [Task Register](docs/experiments/conceptual-reasoning/TASKS.md) — atomic work and acceptance checks.
+- [Agent Handoff](docs/experiments/conceptual-reasoning/HANDOFF.md) — new branch/worktree instructions.
+
+Experimental branch only; no production policy or engine behavior is changed.
 
 **Planning archive** (point-in-time, kept for provenance — not live
 policy): [`docs/planning/`](docs/planning/), including the
