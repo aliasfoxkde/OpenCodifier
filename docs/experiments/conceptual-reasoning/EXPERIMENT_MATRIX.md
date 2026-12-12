@@ -1,134 +1,130 @@
 # Experiment Matrix and Decision Gates
 
-**Status:** pre-registered design. No experimental result is claimed by this document.
+**Status:** pre-registered design template. No result is claimed.
 
 ## 1. Primary question
 
-Can a deterministic, proof-centered extension improve OpenCodifier's ability to answer compositional questions on held-out structures while retaining its current millisecond-scale behavior and zero-ML default?
+Can a deterministic, proof-centered extension improve OpenCodifier's compositional decisions on held-out structures while retaining its zero-ML default and low-latency profile?
 
-The primary comparison is against the frozen main-branch engine, not against a moving baseline or a newly trained model.
+Primary comparison: frozen main-branch deterministic engine versus one frozen code-only candidate. Model training is not part of this initial comparison.
 
 ## 2. Experimental arms
 
-Run each arm on identical immutable dataset manifests.
-
-| Arm | Description | Purpose |
+| Arm | Description | Question isolated |
 |---|---|---|
-| A0: baseline | Main-branch zero-ML engine, unchanged | Reference floor |
-| A1: extraction breadth | Extend the current exact fact grammar with additional typed forms; no new inference rules | Isolate parsing coverage |
-| A2: proof certificates | Add explicit premise IDs, rule IDs, and a verifier for a minimal rule set | Isolate proof accounting and soundness |
-| A3: compositional operators | Add only pre-registered operators with explicit semantics and side conditions | Measure actual inference breadth |
-| A4: focused planner | Deterministically select relevant evidence and a bounded operator sequence for the question | Measure scope reduction and planning |
-| A5: bounded composition | Combine A2–A4 under deterministic node/depth/time budgets | Candidate code-only system |
-| M0: E1-E reference | Existing E1-E decision model, unmodified, where request mapping permits | Neural reference, not a dependency |
-| M1: conditional model probe | Only after A5 is measured: one auxiliary LoRA-backed extractor/planner if a specific semantic-normalization gap is demonstrated | Test whether learning solves a proven residual |
+| A0 — baseline | Main-branch deterministic engine, unchanged | Current capability floor |
+| A1 — extraction | A0 plus narrowly expanded fact normalization/extraction where needed | Does text interpretation cause failures? |
+| A2 — proof | A1 plus minimal proof certificates and independent verification | Does proof checking prevent unsupported conclusions? |
+| A3 — operators | A2 plus one measured operator family at a time | Does a new operation solve the identified gap? |
+| A4 — focus | A3 plus question-directed operation selection, only if justified | Does whole-state interference/relevance selection matter? |
+| A5 — bounded composition | Best supported A2–A4 components under deterministic budgets | Does the code-only system improve end-to-end decisions? |
+| M0 — E1-E reference | Existing E1-E verdict-slot adapter, unchanged | Neural comparison only, not assumed to parse |
+| M1 — optional extractor LoRA | One adapter on a suitable structured-extraction base model, only after A5 | Does learning help a proven language-normalization residual? |
 
-A1–A5 are cumulative only where the ablation supports the dependency. Also retain isolated ablations so the contribution of extraction, inference, and planning can be measured separately.
+Run isolated ablations as well as cumulative arms. Do not assume every component helps.
 
-Do not train an adapter while the pure-code experiments are in progress. Do not add a model router in this branch's first experiment.
+## 3. Pilot scope
 
-## 3. Hypotheses
+Initial evaluation covers relation composition, explicit polarity/Horn-style implication, and small finite constraints. Unknown, contradiction, tie and insufficient-evidence cases are cross-cutting.
 
-| ID | Hypothesis | Evidence required |
+Defer all other families until the pilot shows a concrete missing capability. Do not recreate a full QSD catalogue or build a generic theorem prover.
+
+## 4. Hypotheses
+
+| ID | Hypothesis | Required evidence |
 |---|---|---|
-| H1 | Typed fact extraction plus explicit operator semantics improves held-out compositional accuracy over A0 | Paired accuracy by family and composition depth |
-| H2 | Proof certificates prevent unsupported conclusions | Independent verifier finds zero invalid accepted proofs |
-| H3 | Conceptual reasoning is sensitive to relevant premise changes and invariant to irrelevant changes | FLIP strict-pair and HOLD invariance results |
-| H4 | Question-focused reasoning reduces irrelevant-evidence interference | Accuracy and latency as distractor volume increases |
-| H5 | The code-only system improves quality without giving away the latency advantage | Warm p50/p95 versus A0 on the same host |
-| H6 | A model is only useful at the language-to-structure boundary | M1 improves extraction/normalization on held-out paraphrases, while the proof kernel remains unchanged and independently verifies every accepted conclusion |
+| H1 | Code-only extensions improve held-out composition accuracy over A0 | Paired group-level accuracy by family/depth |
+| H2 | Proof checking prevents unsupported proof claims | Mutation suite and independent oracle comparison |
+| H3 | System reacts to relevant changes and ignores irrelevant ones | FLIP strict-pair and HOLD invariance |
+| H4 | Question-directed selection helps where whole-state interference exists | Controlled A3/A4 ablation |
+| H5 | Code-only candidate retains low latency | Same-host A0/A5 p50/p95 and bounded worst case |
+| H6 | Neural component helps only at the text-to-structure boundary | M1 improves held-out extraction while proof semantics/verifier stay fixed |
 
-A failed hypothesis is a valid outcome. Do not revise the success criteria after observing the hidden-test results.
+Failed hypotheses are valid results. Do not revise criteria after confirmatory evaluation.
 
-## 4. Ablations
+## 5. Required ablations
 
-Run the following comparisons:
-- A0 vs A1: extraction coverage only.
-- A1 vs A2: certificates and verification cost.
-- A2 vs A3: operator coverage and soundness.
-- A3 vs A4: question-focused selection versus whole-state evaluation.
-- A3 vs A5: value of bounded composition.
-- A5 with and without each operator family.
-- A5 with randomized premise order and distractor volume.
-- A5 strict proof-only versus proof-plus-delegation posture.
-- A5 versus M0 on the same supported question subset.
-- M1 versus deterministic extraction, keeping inference and proof verification fixed.
+- A0 vs A1: extraction.
+- A1 vs A2: certificate/verifier safety and cost.
+- A2 vs A3: each operator contribution.
+- A3 vs A4: question focus.
+- Each operator alone and removed from A5.
+- A5 with irrelevant facts, duplicate evidence, premise reorder, cycles, ties and out-of-ballot candidates.
+- A5 proof-only versus full delegation/policy path.
+- A5 vs M0 only on tasks both can represent.
+- M1 vs deterministic extraction with inference/proof checking fixed.
 
-Do not compare model arms on a subset they cannot represent without reporting that limitation.
+## 6. Hard correctness gates
 
-## 5. Correctness and safety gates
+1. **Oracle independence:** reference evaluator has no production-code dependency/call.
+2. **No sample selection bias:** valid scenarios are retained even when production parser/solver fails.
+3. **Proof integrity:** accepted certificates are valid relative to cited normalized facts; malformed/invalid proofs are rejected.
+4. **Evidence integrity:** each proof leaf references real input evidence.
+5. **Candidate integrity:** out-of-ballot proof delegates; never remap to another candidate.
+6. **Unknown integrity:** absence is not false unless explicitly closed-world.
+7. **Conflict integrity:** unresolved positive/negative conflict cannot be accepted as unique proof.
+8. **Relation integrity:** only explicitly declared relation properties are applied.
+9. **Boundedness:** depth, nodes, graph size and elapsed time are capped; exhaustion delegates/follows policy.
+10. **Determinism:** same canonical input/build yields byte-identical decisions and proofs.
+11. **API stability:** no public v1 IR/response or trace-version change.
+12. **Anti-regression:** no new wrong predictions on frozen internal suite and JevBench-231 for initial promotion.
 
-Hard gates, not weighted metrics:
-
-1. **Proof soundness:** zero accepted invalid certificates in generated and adversarial tests.
-2. **Evidence integrity:** every proof leaf must refer to an existing evidence item; every rule node must satisfy its declared premises and side conditions.
-3. **Candidate integrity:** a proof outside the request candidate set must not be remapped to the next-best candidate.
-4. **Unknown integrity:** absence of evidence does not become false unless a declared closed-world scope permits that inference.
-5. **Conflict integrity:** unresolved positive/negative conflict cannot be accepted as a unique proof.
-6. **Determinism:** same canonical input and engine version produce byte-identical distributions and canonical proof artifacts.
-7. **Boundedness:** operator count, proof depth, graph size, and elapsed-time budgets are explicit. Limit exhaustion delegates or abstains.
-8. **No regression:** existing suite and JevBench results remain within 0.5 percentage points of the recorded baseline; any exception requires a separate decision record.
-
-Any hard-gate failure blocks the arm, even if its average accuracy rises.
-
-## 6. Performance budget
-
-Baseline reference measurements recorded in the repository:
-- Internal zero-ML suite: approximately 1.3 ms p50 for the relational engine.
-- JevBench-231: 2.0 ms p50 for the deterministic engine.
-
-Measure on the same pinned host, build profile, and runner. Initial budget:
-- Warm p50 no more than 3× the same-host A0 p50.
-- Warm p95 no more than 5× the same-host A0 p95.
-- No unbounded search or allocation.
-- Publish absolute values, hardware, compiler, build flags, input-size distribution, warm-up policy, and run count.
-
-The absolute 5 ms p50 / 20 ms p95 target is a useful deployment objective, not a substitute for the relative comparison when the benchmark host differs.
+Zero invalid proofs in finite tests is necessary, not a mathematical proof of universal soundness.
 
 ## 7. Statistical protocol
 
-- Use scenario-group paired comparisons, not independent row estimates.
-- Bootstrap confidence intervals by scenario group, preserving linked variants.
-- Use at least three independent generator seeds for the final evaluation.
-- Report all runs, not just the best seed.
-- Report the mean, median, 95% confidence interval, family metrics, and failure examples.
-- Freeze the implementation commit and dataset manifest before opening hidden-test results.
-- Keep development results separate from hidden-test results.
-- For latency, warm up first, then run repeated measurements and report p50/p95. Do not mix compilation, model loading, or startup costs into warm decision latency; report those separately.
+- One primary endpoint: exact final decision accuracy on composition-held-out test, with inference-only accuracy reported diagnostically.
+- Set the minimum practically important effect before confirmatory evaluation. The initial +8 pp target is provisional.
+- Calculate sample size for 80% power and two-sided alpha 0.05 using paired group-level outcomes.
+- Preselect a paired test and/or scenario-group bootstrap. Do not treat variants from one scenario as independent.
+- Control family/subset multiple comparisons or label them exploratory.
+- Use multiple seeds for robustness, not as a substitute for power.
+- Freeze code, inputs, manifests and thresholds before confirmatory evaluation.
+- Without an independent seed custodian, label results held-out, not blind.
+- Report all runs, failures, and protocol deviations.
 
-## 8. Promotion criteria
+## 8. Performance budget
 
-A5 is a candidate for production integration only if all of the following hold:
+Audited baseline:
+- Internal zero-ML suite: approximately 1.3 ms p50 for relational engine.
+- JevBench-231: approximately 2.0 ms p50 for deterministic engine.
 
-- At least +8 absolute percentage points over A0 on the hidden composition-held-out subset, with paired 95% CI excluding zero.
-- A measurable improvement on at least three non-trivial reasoning families, including relation composition and at least one of constraints, temporal reasoning, polarity, or set/cardinality reasoning.
-- Zero invalid accepted proof certificates.
-- No increase in confidently wrong decisions on unknown/contradictory cases.
-- Existing internal suite and JevBench regress by no more than 0.5 percentage points.
-- Performance stays inside the relative budgets.
-- Deterministic replay, property tests, and all workspace CI pass.
+Measure on same pinned host/toolchain/build/runner.
 
-If these criteria are not met, do not merge the experimental implementation as the new default. Preserve the result and state exactly which hypothesis failed.
+Initial relative budget:
+- Warm p50 ≤3× same-host A0.
+- Warm p95 ≤5× same-host A0.
+- No unbounded traversal, retries or memory growth.
+- Publish absolute timing, cold start, memory, hardware, compiler, input sizes and run count.
 
-## 9. Stop rules
+## 9. Promotion criteria
 
-Stop adding operators when:
-- They only improve train-like template accuracy, not composition-held-out performance.
-- Their semantic preconditions cannot be stated precisely.
-- They require arbitrary exceptions or question-specific fixtures.
-- They introduce unsound transitivity or silently collapse unknown into false.
-- They increase runtime beyond budget without a material improvement in accepted-decision quality.
-- Two approaches are statistically indistinguishable; choose the simpler implementation.
+Promote A5 only when:
+- It achieves the pre-registered practical improvement on primary held-out composition endpoint.
+- Paired 95% CI excludes no improvement under the pre-registered method.
+- It improves at least two pilot families, not just one templated relation family.
+- Every hard correctness gate passes.
+- No new errors appear on frozen internal suite or JevBench-231.
+- Performance stays within budget.
+- Deterministic replay and full CI pass.
+- Report includes residual weaknesses and scope.
 
-If A5 is strong on canonical facts but weak on held-out natural-language forms, that is a clear reason to test an auxiliary parser model. It is not a reason to replace the proof engine with a model.
+If power/evaluation integrity is inadequate, result is inconclusive, not pass.
 
-## 10. Neural-model decision gate
+## 10. Stop rules
 
-Only after A5:
-- Classify residual errors into extraction, concept linking, operator selection, proof verification, and decision policy.
-- If residual errors are semantic normalization, trial one LoRA adapter on the existing supported model family as an auxiliary structured extractor/planner.
-- Keep the current E1-E verdict model and model router unchanged.
-- Model output must be typed proposals, never trusted proof conclusions.
-- Deterministic verification remains mandatory.
-- Compare adapter inference cost against the number of additional cases it resolves.
-- If no single adapter materially improves the residual, stop. A dedicated model and router require separate evidence and a separate design decision.
+Stop/narrow when gains occur only on familiar templates; oracle independence fails; correctness requires question-specific exceptions; hidden assumptions appear about transitivity/closed-world/negation; verifier duplicates constructor logic; confident wrong answers rise on ambiguous cases; latency exceeds budget without material gain; competing approaches are indistinguishable; or residual errors are parsing, not inference.
+
+When two approaches are statistically indistinguishable, choose the simpler one.
+
+## 11. Neural-model gate
+
+No LoRA, dedicated model or router is part of A0–A5.
+
+Only after code-only evaluation:
+- Classify residual errors by extraction, normalization, linking, operator choice, inference, proof checking and policy.
+- If errors are language interpretation, test one base model suitable for structured extraction.
+- Do not assume E1-E's verdict-slot adapter is a suitable extractor.
+- Constrain outputs to typed proposals; keep Rust verifier authoritative.
+- Compare additional correct coverage against latency, memory, maintenance and false-accept cost.
+- A router requires a separate design decision and proven complementary model value.

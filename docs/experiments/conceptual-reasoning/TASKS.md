@@ -1,0 +1,307 @@
+# Task Register: Conceptual Reasoning
+
+Execution checklist of record. Complete in order. Every task needs a reviewable diff and concrete verification evidence; code existing is not proof that a task is complete.
+
+**Implementation branch:** experimental/conceptual-reasoning-impl  
+**Worktree:** ../OpenCodifier-conceptual-reasoning  
+**Parent design branch:** experimental/conceptual-reasoning
+
+## Phase 0 — Isolation and baseline lock
+
+### CR-000 — Create isolated implementation worktree
+- [ ] Fetch remote and verify design branch head.
+- [ ] Create experimental/conceptual-reasoning-impl from origin/experimental/conceptual-reasoning.
+- [ ] Create sibling worktree ../OpenCodifier-conceptual-reasoning.
+- [ ] Record git status, git worktree list, base SHA and branch.
+- **Accept:** implementation occurs only in the new worktree; design branch remains untouched.
+
+### CR-001 — Audit generator/evaluator coupling
+- [ ] Read itemgen lib.rs, sample.rs, render.rs, verify.rs, main.rs and Cargo.toml.
+- [ ] Confirm verify_item uses production extraction and RelationalSolver; document why that cannot generate new benchmark gold labels.
+- [ ] Identify reusable RNG/render patterns, vocabulary, suite-collision checks and output conventions.
+- [ ] Identify existing benchmark runners, manifests, input sets and result schemas.
+- **Accept:** audit lists reusable utilities and prohibited circular dependencies.
+
+### CR-002 — Reproduce internal zero-ML baseline
+- [ ] Build the same release binary/configuration used by the benchmark.
+- [ ] Run the committed 120-item suite with the recorded run_engine.py method.
+- [ ] Capture per-item predictions, class scores, latency and replay determinism.
+- [ ] Record host, OS, Rust version, commit, build flags, commands, warm-up and measured runs.
+- **Accept:** results reconcile with the benchmark record or a reproducible discrepancy is documented.
+
+### CR-003 — Reproduce JevBench-231 deterministic baseline
+- [ ] Follow docs/DECISION_RUNNER.md, benchmarks/decision-model/JEVBENCH.md and its official runner.
+- [ ] Run deterministic engine, not model or fused ladder.
+- [ ] Capture per-item results, accuracy, family metrics where available, latency and determinism.
+- **Accept:** results reconcile with the repository row or a discrepancy is documented.
+
+### CR-004 — Freeze baseline artifacts
+- [ ] Store raw run outputs outside the repository tree.
+- [ ] Commit compact summaries, exact input references and SHA-256 hashes.
+- [ ] Confirm existing suite, JevBench split and result artifacts were not modified.
+- **Accept:** reviewer can reproduce baseline without undocumented local state.
+
+**Phase 0 gate:** CR-000–CR-004 complete. No production code changes before this gate.
+
+## Phase 1 — Independent oracle and pilot corpus
+
+### CR-100 — Create isolated benchmark oracle
+- [ ] Create benchmarks/conceptual-reasoning/oracle/ as a benchmark-only package.
+- [ ] Keep it outside the production dependency graph.
+- [ ] Do not depend on opencodifier-engine, opencodifier-core or opencodifier-itemgen.
+- [ ] Use independent types and reference semantics.
+- **Accept:** dependency audit confirms separation; standalone oracle tests run.
+
+### CR-101 — Define latent-world schema and relation semantics
+- [ ] Define entities, typed relations, explicit polarity, constraints, questions, candidates and expected outcomes.
+- [ ] Define properties per relation; no general transitivity assumption.
+- [ ] Define open-world default and any explicit closed-world scope.
+- [ ] Define proven, unknown/insufficient, conflict and tie outcomes.
+- **Accept:** semantics include positive, negative, boundary, cycle, duplicate, tie and missing-premise cases.
+
+### CR-102 — Implement independent reference evaluation
+- [ ] Implement pilot reference algorithms inside the oracle.
+- [ ] Use a materially different algorithmic path from the production engine.
+- [ ] Generate expected outcomes plus witnesses/counterexamples.
+- [ ] Never call production extraction, solver, proof verifier or scorer.
+- **Accept:** oracle tests and human-checked examples pass; code review confirms independence.
+
+### CR-103 — Implement three-family pilot
+- [ ] Relation composition beyond current exact solver cases.
+- [ ] Explicit polarity / Horn-style implication with scoped negation.
+- [ ] Small finite-domain constraints with fully specified semantics.
+- [ ] Treat unknown, conflict and tie as cross-cutting challenge cases.
+- **Accept:** every family has simple, composed, negative, boundary and underdetermined examples. Defer all other families.
+
+### CR-104 — Implement renderers and separate tracks
+- [ ] Emit typed semantic records for inference-only evaluation.
+- [ ] Render corresponding text for end-to-end evaluation.
+- [ ] Preserve every semantically valid world even if parser cannot extract it.
+- [ ] Store oracle facts and production-extracted facts separately.
+- **Accept:** parser failure remains an extraction failure, never a generator rejection.
+
+### CR-105 — Generate metamorphic variants
+- [ ] FLIP: one necessary premise changes and gold answer changes.
+- [ ] HOLD: semantics-preserving order/name/irrelevant-fact changes.
+- [ ] TRANSFER: held-out domain or operator composition.
+- [ ] ABSTAIN: remove a necessary premise or create tie/conflict/underdetermination.
+- [ ] Validate every transformation with the independent oracle.
+- **Accept:** linked stable group IDs; both sides have independently validated gold outcomes.
+
+### CR-106 — Add split, leakage and artifact controls
+- [ ] Split by scenario group; keep every variant together.
+- [ ] Build separate in-distribution, template-held-out, composition-held-out and domain-held-out sets.
+- [ ] Check overlap across scenario ancestry, fact graphs, templates, operator compositions, vocabulary and questions.
+- [ ] Add schema/oracle/generator versions, seed and SHA-256 manifest.
+- [ ] Verify byte-identical output for fixed seed/version.
+- **Accept:** leakage tests pass; split membership is deterministic.
+
+### CR-107 — Pilot audit and label review
+- [ ] Generate a small pilot sized for schema/oracle validation, not accuracy claims.
+- [ ] Review examples from every family and challenge outcome.
+- [ ] Audit witnesses and counterfactual pairs.
+- [ ] Publish counts, oracle-invalid cases and hashes.
+- **Accept:** no unresolved gold ambiguity; production performance did not filter the pilot.
+
+**Phase 1 gate:** independent oracle, pilot corpus, splits and hand review pass.
+
+## Phase 2 — Benchmark design and power analysis
+
+### CR-200 — Implement baseline evaluation adapter
+- [ ] Run A0 on inference-only and end-to-end tracks wherever internal APIs support the test.
+- [ ] Keep adapters out of public API.
+- [ ] Preserve existing classifier delegation and decision policy.
+- **Accept:** per-scenario/per-group outputs with deterministic replay.
+
+### CR-201 — Add error taxonomy
+- [ ] Classify extraction, normalization, question scope, inference, proof, candidate, delegation and policy errors.
+- [ ] Record bounded execution facts, not generated chain-of-thought.
+- [ ] Distinguish no proof, invalid proof, delegated guess, verify, abstain and accepted result.
+- **Accept:** representative failures have a primary cause and optional contributing causes.
+
+### CR-202 — Run development comparison
+- [ ] Run A0 on development data.
+- [ ] Measure paired disagreement and baseline errors.
+- [ ] Select the actual family gap to target.
+- **Accept:** no operator expansion without a measured failure class.
+
+### CR-203 — Pre-register statistical protocol
+- [ ] Choose one primary endpoint and primary comparison.
+- [ ] Set the minimum practically important effect; +8 pp is an initial target, not a power calculation.
+- [ ] Calculate sample size using paired group-level outcomes for 80% power and two-sided alpha 0.05.
+- [ ] Preselect paired test/bootstrap and multiple-comparison handling.
+- [ ] Lock sample size, metric, CI method, seeds and stop criteria.
+- **Accept:** protocol is frozen before confirmatory test access.
+
+### CR-204 — Freeze confirmatory split
+- [ ] Generate/materialize final artifacts after protocol freeze.
+- [ ] Prefer independent evaluator/seed custodian.
+- [ ] Without one, label the set held-out, not blind.
+- **Accept:** no confirmatory results are used for implementation tuning.
+
+**Phase 2 gate:** methodology is frozen and powered for the stated effect, or the report explicitly downgrades the claim.
+
+## Phase 3 — Minimal proof semantics and verifier
+
+### CR-300 — Define minimal internal evidence wrapper
+- [ ] Reuse existing fact, state, question and candidate types where they fit.
+- [ ] Add only missing evidence IDs, provenance/source spans and relation properties.
+- [ ] Avoid a replacement public IR or universal graph.
+- **Accept:** type map explains every new type and why existing types were insufficient.
+
+### CR-301 — Specify proof constructors
+- [ ] Define closed constructors for pilot rules.
+- [ ] State premise types, arity, relation compatibility and side conditions.
+- [ ] Define cycle, duplicate, negation and unknown behavior.
+- **Accept:** every constructor has positive and negative examples.
+
+### CR-302 — Implement canonical proof certificate
+- [ ] Evidence leaves point to fact IDs and source provenance.
+- [ ] Rule nodes use closed rule IDs and premise IDs.
+- [ ] Root matches requested proposition and candidate.
+- [ ] Ordering and digest inputs are deterministic.
+- **Accept:** equivalent certificates serialize identically; malformed references fail.
+
+### CR-303 — Implement independent proof verifier
+- [ ] Validate evidence leaves, premise references and rule side conditions.
+- [ ] Validate topology, registry version, evidence digest and conclusion.
+- [ ] Reject unsupported rule IDs.
+- [ ] Do not share proof-construction functions as verifier semantics.
+- **Accept:** mutation tests reject forged conclusions, bad premises, unsupported rules, stale versions and wrong candidates.
+
+### CR-304 — Preserve candidate and uncertainty safety
+- [ ] A proof outside candidate set delegates; never remap.
+- [ ] Missing evidence remains unknown by default.
+- [ ] Explicit negation and contradiction remain distinct.
+- [ ] Ties/conflicts cannot produce a unique proof.
+- [ ] Budget exhaustion delegates or follows existing policy.
+- **Accept:** adversarial tests establish invariants.
+
+### CR-305 — Add property and metamorphic tests
+- [ ] Deterministic proof replay.
+- [ ] Premise-order and entity-renaming invariance where valid.
+- [ ] FLIP sensitivity and HOLD invariance.
+- [ ] Rule-specific algebraic properties only where declared.
+- **Accept:** property and mutation suites pass with reproducible seeds.
+
+**Phase 3 gate:** hard safety invariants pass; no public response/trace contract changes.
+
+## Phase 4 — Code-only reasoning extension
+
+### CR-400 — Select first operator from measured errors
+- [ ] Use Phase 2/3 failure data to choose one operation.
+- [ ] Prefer the smallest extension with precise semantics.
+- [ ] Record why existing operators cannot solve it.
+- **Accept:** baseline failure set and pre-registered hypothesis exist.
+
+### CR-401 — Implement one operator end-to-end
+- [ ] Add it at the existing engine seam.
+- [ ] Emit internal certificate.
+- [ ] Verify before returning a proven result.
+- [ ] Delegate on ambiguity, missing evidence or failure.
+- **Accept:** tests pass; no unrelated pipeline changes.
+
+### CR-402 — Measure operator ablation
+- [ ] Compare A0 and new operator on development set.
+- [ ] Test irrelevant facts, unrelated operators, cycles, ties and out-of-ballot answers.
+- [ ] Measure quality, proof precision/coverage, false proofs and latency.
+- **Accept:** measurable contribution and no hard-gate failure.
+
+### CR-403 — Add question-directed selection only if justified
+- [ ] Measure current whole-state operator interference.
+- [ ] Audit existing focus/question machinery.
+- [ ] Reuse it if appropriate; no duplicate planner.
+- [ ] Add a new planner only if controlled ablation shows benefit.
+- **Accept:** target improvement without regressions or hidden candidates.
+
+### CR-404 — Add bounded composition
+- [ ] Deterministic frontier ordering.
+- [ ] Explicit depth, node, graph and elapsed-time budgets.
+- [ ] Record budget exhaustion.
+- [ ] Ensure deterministic explored sequence.
+- **Accept:** cyclic/large adversarial cases terminate within bounds.
+
+### CR-405 — Consolidate implementation
+- [ ] Remove superseded code and duplicate paths.
+- [ ] Keep one canonical method per operator.
+- [ ] Run fmt, clippy, unit, integration, doc and workspace CI.
+- **Accept:** no dead experimental path remains.
+
+**Phase 4 gate:** code-only candidate ready for confirmatory evaluation.
+
+## Phase 5 — Confirmatory evaluation and decision
+
+### CR-500 — Freeze candidate
+- [ ] Freeze implementation commit, config, seeds and dataset manifests.
+- [ ] Record host/toolchain/build settings.
+- **Accept:** no changes after freeze except a separately documented bug-fix protocol.
+
+### CR-501 — Run confirmatory evaluation
+- [ ] Run inference-only and end-to-end tracks.
+- [ ] Run all registered seeds and test sets.
+- [ ] Save raw per-item results outside source tree; commit report/manifests/hashes.
+- **Accept:** no omitted runs or post-hoc threshold selection.
+
+### CR-502 — Run safety and quality gates
+- [ ] Proof validity/provenance.
+- [ ] Extraction accuracy.
+- [ ] Candidate/question alignment.
+- [ ] Unknown/conflict/tie handling and false accepted decisions.
+- [ ] FLIP/HOLD/TRANSFER/ABSTAIN results.
+- **Accept:** all hard correctness gates pass.
+
+### CR-503 — Run anti-regression benchmarks
+- [ ] Re-run frozen 120-item suite.
+- [ ] Re-run JevBench-231 with official method.
+- [ ] Compare per-item predictions; require no new errors for initial promotion.
+- [ ] Report every changed item.
+- **Accept:** no rounded-away regression.
+
+### CR-504 — Run performance and replay benchmarks
+- [ ] Warm p50/p95, cold start, memory and worst-case bounded search.
+- [ ] Replay predictions/proofs and compare canonical bytes.
+- [ ] Compare against same-host A0.
+- **Accept:** p50 ≤3× A0 and p95 ≤5× A0, with absolute values reported.
+
+### CR-505 — Publish report and decision
+- [ ] Mark every hypothesis pass/fail/inconclusive.
+- [ ] Include sample counts, paired intervals, seeds, failures and limits.
+- [ ] Choose promote, bounded follow-up or stop.
+- **Accept:** independent reviewer can reproduce the main conclusion.
+
+**Phase 5 gate:** signed experiment decision.
+
+## Phase 6 — Optional Lean and neural follow-ups
+
+### CR-600 — Lean specification (optional)
+- [ ] Start only after proof semantics stabilize.
+- [ ] Prove selected rule properties and algebraic invariants.
+- [ ] Define correspondence to Rust verifier.
+- [ ] Use shared golden certificates in CI.
+- **Accept:** no claim of Rust formal verification beyond demonstrated correspondence.
+
+### CR-610 — Auxiliary LoRA (optional)
+- [ ] Start only if Phase 5 shows extraction/normalization dominates residual errors.
+- [ ] Select a base model suited to structured extraction; do not assume E1-E fits.
+- [ ] Train one adapter for typed proposals only.
+- [ ] Validate every proposal with unchanged verifier.
+- [ ] Compare additional correct coverage against latency/memory/cost.
+- **Accept:** measurable benefit justifies cost and proof guarantees remain intact.
+
+### CR-620 — Router decision (separate proposal only)
+- [ ] Require at least two distinct model roles with measured complementary value.
+- [ ] Compare routing to single-model and no-model paths, including overhead/fallbacks.
+- [ ] Record separate design decision.
+- **Accept:** no router enters this experiment by default.
+
+## Global engineering rules
+
+- One canonical implementation per responsibility.
+- No placeholders, dead alternative paths or duplicate methods.
+- No question-specific production fixtures.
+- No hidden assumptions about transitivity, closed-world truth or negation.
+- No public schema changes in this experiment.
+- No Lean/Qwen-SVG production dependency.
+- No model/router work before code-only results.
+- If two approaches are statistically indistinguishable, choose the simpler one.
+- Every task closes with tests, evidence and a focused commit.
