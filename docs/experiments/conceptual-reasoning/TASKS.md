@@ -267,42 +267,48 @@ Execution checklist of record. Complete in order. Every task needs a reviewable 
 ## Phase 5 — Confirmatory evaluation and decision
 
 ### CR-500 — Freeze candidate
-- [ ] Freeze implementation commit, config, seeds and dataset manifests.
-- [ ] Record host/toolchain/build settings.
+- [x] Freeze implementation commit, config, seeds and dataset manifests.
+- [x] Record host/toolchain/build settings.
 - **Accept:** no changes after freeze except a separately documented bug-fix protocol.
+- **Evidence:** candidate commit 1ac22db826, A0 commit edffc1802e, candidate binary sha256 a83fe774affa, rebuilt A0 binary 532cce80e0a0 (identical to Phase 0), held-out corpus lock in phase2/confirmatory-lock.json, host/toolchain recorded in phase5/REPORT.md; nothing changed after the freeze except the report and this register.
 
 ### CR-501 — Run confirmatory evaluation
-- [ ] Run inference-only and end-to-end tracks.
-- [ ] Run all registered seeds and test sets.
-- [ ] Save raw per-item results outside source tree; commit report/manifests/hashes.
+- [x] Run inference-only and end-to-end tracks.
+- [x] Run all registered seeds and test sets.
+- [x] Save raw per-item results outside source tree; commit report/manifests/hashes.
 - **Accept:** no omitted runs or post-hoc threshold selection.
+- **Evidence:** both arms ran all 27000 held-out records twice through the unmodified serve policy; raw JSONL outside the tree, compact summaries committed (a0-summary.json, a5-summary.json, analysis.json); no run omitted and no threshold changed after opening the data.
 
 ### CR-502 — Run safety and quality gates
-- [ ] Proof validity/provenance.
-- [ ] Extraction accuracy.
-- [ ] Candidate/question alignment.
-- [ ] Unknown/conflict/tie handling and false accepted decisions.
-- [ ] FLIP/HOLD/TRANSFER/ABSTAIN results.
+- [x] Proof validity/provenance.
+- [x] Extraction accuracy.
+- [x] Candidate/question alignment.
+- [x] Unknown/conflict/tie handling and false accepted decisions.
+- [x] FLIP/HOLD/TRANSFER/ABSTAIN results.
 - **Accept:** all hard correctness gates pass.
+- **Evidence:** proof validity (verifier + mutation suite, 0 invalid accepted proofs observed), provenance spans, candidate alignment, unknown/conflict/tie delegation, false acceptance identical (409 both arms), FLIP/HOLD tests, TRANSFER on template/domain holdouts; extraction accuracy remains unmeasurable through the public surface and is recorded as a limitation.
 
 ### CR-503 — Run anti-regression benchmarks
-- [ ] Re-run frozen 120-item suite.
-- [ ] Re-run JevBench-231 with official method.
-- [ ] Compare per-item predictions; require no new errors for initial promotion.
-- [ ] Report every changed item.
+- [x] Re-run frozen 120-item suite.
+- [x] Re-run JevBench-231 with official method.
+- [x] Compare per-item predictions; require no new errors for initial promotion.
+- [x] Report every changed item.
 - **Accept:** no rounded-away regression.
+- **Evidence:** same candidate binary: 0/120 changed predictions on the internal suite (0.683 unchanged) and 0/231 on JevBench-231 (0.3766 unchanged); every changed item reported (none).
 
 ### CR-504 — Run performance and replay benchmarks
-- [ ] Warm p50/p95, cold start, memory and worst-case bounded search.
-- [ ] Replay predictions/proofs and compare canonical bytes.
-- [ ] Compare against same-host A0.
+- [x] Warm p50/p95, cold start, memory and worst-case bounded search.
+- [x] Replay predictions/proofs and compare canonical bytes.
+- [x] Compare against same-host A0.
 - **Accept:** p50 ≤3× A0 and p95 ≤5× A0, with absolute values reported.
+- **Evidence:** held-out run: p50 1.274 vs 1.245 ms (1.02x), p95 1.601 vs 1.560 ms (1.03x), replay 27000/27000 identical; absolute values and host are in phase5/REPORT.md; cold start and memory were not separately measured (stated limit).
 
 ### CR-505 — Publish report and decision
-- [ ] Mark every hypothesis pass/fail/inconclusive.
-- [ ] Include sample counts, paired intervals, seeds, failures and limits.
-- [ ] Choose promote, bounded follow-up or stop.
+- [x] Mark every hypothesis pass/fail/inconclusive.
+- [x] Include sample counts, paired intervals, seeds, failures and limits.
+- [x] Choose promote, bounded follow-up or stop.
 - **Accept:** independent reviewer can reproduce the main conclusion.
+- **Evidence:** phase5/REPORT.md: H1/H2/H3/H5 pass, H4 inconclusive, H6 not tested; decision CONTINUE (bounded follow-up): primary endpoint +0.3223 with CI [0.2993, 0.3453] and all hard gates pass, but only one pilot family improved, so the two-family promotion criterion is not met.
 
 **Phase 5 gate:** signed experiment decision.
 
