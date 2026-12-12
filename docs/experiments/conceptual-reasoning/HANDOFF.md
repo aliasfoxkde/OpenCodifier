@@ -67,13 +67,14 @@ Never filter semantically valid examples because production parsing/inference fa
 
 ## 5. Scope and implementation rules
 
-- First pilot: relation composition, explicit polarity/Horn-style implication, small finite constraints.
+- First pilot: relation composition, explicit polarity/Horn-style implication, small finite constraints (maximum 8 variables and 4 values/domain; only pre-specified constraint forms).
 - Unknown, contradiction, tie and missing evidence are cross-cutting outcomes.
 - Separate inference-only and end-to-end evaluations.
 - No universal reasoning DSL, generic SAT/SMT solver, eight-family engine or full QSD catalogue.
 - Extend current engine seams; do not create a duplicate pipeline or public IR.
 - Proof structures remain private; no public response/trace-version changes.
-- Proposed proof is untrusted until the verifier validates it.
+- Proposed proof is untrusted until the verifier validates it. Existing ProofAwareCalibration is not a proof verifier, and a p=1.0 distribution is not a proof certificate.
+- Preserve source byte spans/evidence IDs where needed; do not claim provenance when extraction has discarded it.
 - Missing evidence is unknown unless an explicit closed-world contract applies.
 - Transitivity and other relation properties must be declared.
 - Invalid/ambiguous/out-of-budget/out-of-ballot proofs delegate; never select next-best candidate.

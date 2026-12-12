@@ -58,7 +58,7 @@ Failed hypotheses are valid results. Do not revise criteria after confirmatory e
 
 1. **Oracle independence:** reference evaluator has no production-code dependency/call.
 2. **No sample selection bias:** valid scenarios are retained even when production parser/solver fails.
-3. **Proof integrity:** accepted certificates are valid relative to cited normalized facts; malformed/invalid proofs are rejected.
+3. **Proof integrity:** accepted certificates are valid relative to cited normalized facts; malformed/invalid proofs are rejected. ProofAwareCalibration and a singleton p=1.0 distribution do not satisfy this gate.
 4. **Evidence integrity:** each proof leaf references real input evidence.
 5. **Candidate integrity:** out-of-ballot proof delegates; never remap to another candidate.
 6. **Unknown integrity:** absence is not false unless explicitly closed-world.
