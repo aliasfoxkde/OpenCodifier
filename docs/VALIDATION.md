@@ -27,7 +27,7 @@ closes.
 
 OpenCodifier is a local-first decision runtime with three shipped
 interfaces over one engine (`opencodifier_engine::EngineHandle`): HTTP
-(axum 0.8, loopback), MCP (rmcp 2.2, stdio), and the CLI. Everything
+(axum 0.8, loopback), MCP (rmcp 3.13, stdio), and the CLI. Everything
 measured so far about it is single-shot and serial: one request, one
 client, one process, one decision (`benchmarks/decision-model/` — 49 board
 runs; `benchmarks/baselines/criterion/` — the D9 stage estimates). None of

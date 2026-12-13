@@ -47,7 +47,7 @@ opencodifier/
 │   │     src/llamacpp.rs       — llama.cpp loopback backend (D26, `llamacpp` feature)
 │   ├── opencodifier-http/      # axum 0.8 /v1 API (done)
 │   ├── opencodifier-cli/       # clap CLI binary `opencodifier` (done)
-│   ├── opencodifier-mcp/       # rmcp 2.2 stdio server, six codify_* tools (done)
+│   ├── opencodifier-mcp/       # rmcp 3.13 stdio server, six codify_* tools (done)
 │   ├── opencodifier-wasm/      # wasm32 binding: WasmEngine over the zero-ML stack (done; D23)
 │   └── opencodifier-ffi/       # C-ABI staticlib over the same wire module (done; D24)
 │

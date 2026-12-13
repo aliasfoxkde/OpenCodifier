@@ -198,8 +198,10 @@ Remaining risks tracked in §6 below.
   the `ctrl_c` await — process-lifetime lines covered by the e2e
   suites whose profraw files cannot merge — and the defensive
   encode-error closure on engine-produced responses).
-- Phase 10 (MCP) shipped against D1's `rmcp 2.2` pin as written
-  (2.2.0); rmcp 3.x is a major-version line and is *not* adopted here —
+- Phase 10 (MCP) shipped against D1's then-pin `rmcp 2.2` (2.2.0);
+  the SDK later migrated to 3.13.0 (D1, 2026-12-13) to clear two
+  advisories, keeping the same tools and transport. The earlier
+  major-version caution is superseded:
   the upgrade, if ever, is its own decision record (D17).
 
 ## Phase 11 — docs + recipes (done)
@@ -629,8 +631,8 @@ surface is thin: every tool normalizes through [`opencodifier_schema`] and
 executes through [`EngineHandle`] — there is no MCP-specific pipeline to
 drift.
 
-- **The server (`OpenCodifierServer`).** rmcp 2.2.0 (D1's pin, honored
-  verbatim; the 3.x line is a major version and is not adopted — D17)
+- **The server (`OpenCodifierServer`).** rmcp 3.13.0 (D1's pin; migrated
+  from 2.2.0 on 2026-12-13 after the advisory review — D17)
   with `#[tool_router]`/`#[tool]` over an `Arc<EngineHandle>`. The
   engine is sync (D5); a stdio session is strictly sequential, so tools
   call it inline (no `spawn_blocking`) — there is no concurrency here to
@@ -688,7 +690,7 @@ aegis --format json scan --file . --baseline .aegis/baseline.json   # 0 new
 | ort rc API churn | runtime crate rework | exact pin (D2), feature-gated, feasibility gate in Phase 6 |
 | No embedding model without downloads | semantic layer weaker locally | `EmbeddingBackend` is caller-supplied; lexical path is complete without it |
 | BM25 correctness drift | wrong narrowing | property tests vs hand-computed IDF/tf; fixtures |
-| MCP beta churn | server rewrite | stable 2025-11-25 via rmcp 2.2 only (D1) |
+| MCP beta churn | server rewrite | stable MCP surface via rmcp 3.13 only (D1) |
 | Coverage dip while scaffolding crates | gate failure | each phase lands with its tests; coverage task runs per phase, not once at the end |
 | GitHub mirror red | noise, not signal | harness policy: GitForge is the pipeline of record |
 
