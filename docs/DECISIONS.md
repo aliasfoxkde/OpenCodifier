@@ -4,12 +4,18 @@ Binding architecture and dependency decisions, with the reasoning that
 produced them. Each entry supersedes anything contradictory in
 PLANNING.md. Ordered by decision number; new decisions append.
 
-## D1 — MCP SDK: `rmcp = "=2.2"`, stable MCP `2025-11-25`
+## D1 — MCP SDK: `rmcp = "=3.13.0"`
 
-PLANNING.md §47 named rmcp loosely. `rmcp` 3.0.0-beta is in flight but
-beta; the stable line is 2.2, which speaks the MCP `2025-11-25` stable
-revision. Exact-pin (`=`) because rmcp 2.x → 3.x is a protocol-surface
-change, not a semver-compatible bump. Revisit when 3.0 reaches stable.
+PLANNING.md §47 named rmcp loosely. The MCP surface moved from the 2.2
+line to the stable 3.13 line on 2026-12-13: 2.2 carried RUSTSEC-2026-0457
+(OAuth SSRF) and RUSTSEC-2026-0462 (streamable-HTTP body buffering). The
+migration kept the six tools, the stdio-only transport and the handler
+shape; only deprecated model aliases (`ServerInfo`/`ClientInfo` →
+`ServerConfig`/`ClientConfig`) were renamed. Exact-pin (`=`) because the
+SDK's protocol surface is not semver-stable across minor lines.
+`chrono` remains a transitive, unmaintained dependency of rmcp 3.13
+(RUSTSEC-2026-0543) and is tracked as an accepted advisory until the SDK
+drops it.
 
 ## D2 — ONNX runtime: `ort = "=2.0.0-rc.13"` — DEFERRED by measured gate
 
@@ -149,7 +155,7 @@ re-ordering, candidate narrowing subset-safety. Fixtures under
 | `llamacpp` | opencodifier-model | ureq (HTTP client only, D26) |
 | `tokenizers` | opencodifier-model | `tokenizers` 0.22 + `fancy-regex` (Kai reference encoder, D33) |
 | `http` | opencodifier-http | axum 0.8, tokio (pin corrected by D12) |
-| `mcp` | opencodifier-mcp | rmcp 2.2 (D1) |
+| `mcp` | opencodifier-mcp | rmcp 3.13 (D1) |
 | `cli` | opencodifier-cli | clap v4 |
 | `wasm` | opencodifier-wasm | wasm-bindgen, getrandom js |
 
@@ -449,7 +455,7 @@ logits is admissible; the pick names the weights, not the server.
   decision score (0.700 vs 0.617) — reasoning-by-writing distills lose
   under forced token-path commitment.
 
-## D17 — MCP surface: rmcp 2.2 stdio, six decision tools (2026-09-28)
+## D17 — MCP surface: rmcp stdio, six decision tools (2026-09-28)
 
 `opencodifier-mcp` (PLAN Phase 10, §31/§55) serves the runtime to MCP
 hosts over **stdio only** — the transport is the local process's
@@ -457,9 +463,10 @@ stdin/stdout, so the local-first posture is structural: there is no
 socket to bind and nothing remote to refuse (unlike HTTP's loopback
 gate, there is no flag that opens this surface outward).
 
-- **SDK pin stays at rmcp `=2.2` (D1).** rmcp 3.x exists (major line,
-  breaking API) and is **not** adopted; upgrading would be a new decision
-  with its own migration evidence. Phase 15's tool set, verbatim:
+- **SDK pin is rmcp `=3.13.0` (D1), migrated from 2.2 on 2026-12-13**
+  to clear two SDK advisories; the migration evidence is the unchanged
+  tool set, stdio transport and the MCP crate's unit and end-to-end
+  tests. Phase 15's tool set, verbatim:
   `codify_decide`, `codify_batch`, `codify_graph`, `codify_validate`,
   `codify_verify`, `codify_explain`. §31's two model-dependent tools
   (`classify`/`score`-shaped) wait for the model rungs, as planned.
