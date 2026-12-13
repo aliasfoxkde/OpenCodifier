@@ -21,7 +21,7 @@ use opencodifier_engine::{EngineConfig, EngineHandle};
 use opencodifier_mcp::OpenCodifierServer;
 use rmcp::{
     ClientHandler, ServiceExt,
-    model::{CallToolRequestParams, ClientInfo},
+    model::{CallToolRequestParams, ClientConfig},
 };
 use serde_json::{Value, json};
 
@@ -30,8 +30,8 @@ use serde_json::{Value, json};
 struct TestClient;
 
 impl ClientHandler for TestClient {
-    fn get_info(&self) -> ClientInfo {
-        ClientInfo::default()
+    fn get_info(&self) -> ClientConfig {
+        ClientConfig::default()
     }
 }
 
@@ -103,7 +103,10 @@ async fn call(
 async fn the_handshake_announces_the_runtime() {
     let (client, server_task) = session().await;
     let info = client.peer_info().expect("the server completed the handshake");
-    assert_eq!(info.server_info.name, "opencodifier");
+    assert_eq!(
+        info.server_info.as_ref().map(|server| server.name.clone()).as_deref(),
+        Some("opencodifier")
+    );
     assert_ne!(info.instructions.clone().unwrap_or_default(), "");
     assert!(info.capabilities.tools.is_some(), "tools capability must be declared");
     client.cancel().await;
