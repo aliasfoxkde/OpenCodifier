@@ -59,6 +59,13 @@ defect, not 9,917 new regressions.
 
 - [ ] A1. Reproduce the Aegis baseline mismatch; fix path/fingerprint
   normalization so known findings suppress.
+  - Diagnosed 2026-12-14: the baseline has 44,380 findings, the local scan
+    9,917, and the intersection is **0 fingerprints** (1 pattern+location).
+    Paths match ("./" form) and the sampled file exists, so this is not
+    path normalization: the local binary is aegis 0.6.6 while
+    `infrastructure/docker/ci-rust.Dockerfile` pins 0.6.3 for CI. The
+    pattern set differs between those versions, so local suppression is
+    meaningless until the versions are aligned.
 - [ ] A2. Scope the scan (exclude generated benchmark runs and `target/`)
   and regenerate `.aegis/baseline.json` from reviewed findings.
 - [ ] A3. Record the suppression rationale per accepted fingerprint.
