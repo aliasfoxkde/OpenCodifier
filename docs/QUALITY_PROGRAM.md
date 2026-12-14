@@ -1,0 +1,140 @@
+# Quality programme: audit, plan and acceptance criteria
+
+Status: active. This document is the durable task list; the session todo
+mirrors it. Every phase ends with verification and a commit.
+
+## 1. Honest baseline (2026-12-14, `main`)
+
+| Gate | Current state | Target |
+|---|---|---|
+| `cargo fmt --check` | clean | clean |
+| Clippy (`-D warnings`, all + pedantic) | clean for the engine; per-crate runs clean | clean workspace-wide |
+| Unit/integration/doc tests | pass per crate (12 members) | 100% pass |
+| `cargo deny check advisories` | 1 remaining: chrono (unmaintained, via rmcp 3.13) | 0 or an explicit, reviewed ignore |
+| Aegis scan | **9,917 findings** (20 critical, 1 high, 83 medium, 1,224 low, 8,589 info); baseline suppressed **0** | 0 unsuppressed findings |
+| Coverage | not yet measured | 99% lines/regions on shipped code |
+| WCAG 2.1 AAA (landing page) | not audited | AAA with a written exception list |
+| CI/CD of record | GitForge config present; GitHub mirror has a known-red supply-chain job | local GitForge run green |
+| Release | v0.7.0 published (`785ed850…` native asset) | next cut fully green |
+| Deploy | landing page is static; no deploy pipeline verified | documented deploy or explicit "not applicable" |
+
+### Aegis composition (why the raw count is not the work)
+
+| Category | Count | Read |
+|---|---:|---|
+| ai-slop (info) | 8,588 | prose/style patterns across docs; triage, do not bulk-edit |
+| code-quality | 1,072 | includes 33 `rust-unwrap-usage`, 19 `rust-expect-usage` (mostly test modules, where allowed) |
+| pii | 75 | **false positives**: long digit runs in benchmark JSON summaries |
+| frameworks | 52 | framework-shaped patterns in docs/tests |
+| ai-safety / shift-left | 66 | review each |
+| supply-chain | 8 | real triage (lockfile is current; likely provenance/config patterns) |
+| web-security | 3 | `ssrf-localhost` and hardcoded IPs in local test fixtures |
+| accessibility | 3 | landing-page focus indicators |
+| llm-guardrails | 3 | `role-play-override` in prompt docs |
+
+The `.aegis/baseline.json` (26 MB, two top-level keys) suppressed nothing,
+which means the baseline fingerprints no longer match the scanned paths
+(likely a `./` prefix or fingerprint-version mismatch). That is a tooling
+defect, not 9,917 new regressions.
+
+## 2. Acceptance thresholds
+
+- **Tests:** every crate green; no ignored test without a tracked reason.
+- **Coverage:** 99% line and region on non-test code; 100% on public API docs.
+- **Lints:** workspace `clippy::all + pedantic` deny; `rust_2018_idioms`,
+  `unused_lifetimes`, `missing_docs`; `unsafe_code` forbidden; no new
+  allow without a written justification.
+- **Advisories:** zero unignored; every ignore needs an owner, reason and
+  expiry in `deny.toml`.
+- **Aegis:** zero unsuppressed findings; every suppression justified in the
+  baseline commit.
+- **Accessibility:** WCAG 2.1 AAA automated (axe/HTMLCS) plus a manual
+  keyboard/contrast/landmark checklist.
+- **Docs:** `RUSTDOCFLAGS="-D warnings" cargo doc`; markdownlint clean;
+  no stale version/SDK references (checked by a grep gate).
+
+## 3. Phases and atomic tasks
+
+### Phase A — Baseline and tooling integrity
+
+- [ ] A1. Reproduce the Aegis baseline mismatch; fix path/fingerprint
+  normalization so known findings suppress.
+- [ ] A2. Scope the scan (exclude generated benchmark runs and `target/`)
+  and regenerate `.aegis/baseline.json` from reviewed findings.
+- [ ] A3. Record the suppression rationale per accepted fingerprint.
+- [ ] A4. Measure `cargo llvm-cov` per crate and write the coverage table
+  into this document.
+
+### Phase B — Supply chain
+
+- [ ] B1. chrono advisory: track the upstream rmcp release; add a reviewed
+  `deny.toml` ignore with an expiry if none exists.
+- [ ] B2. Confirm no yanked crates remain (`cargo deny check`).
+- [ ] B3. Add a lockfile freshness check to CI.
+
+### Phase C — Lint and code-quality
+
+- [ ] C1. Split test-module allowances from production code; verify every
+  `unwrap`/`expect` flagged is test-only.
+- [ ] C2. Enable the strict lint set in every crate manifest.
+- [ ] C3. Address the 1,072 code-quality findings one category at a time
+  (nested callbacks, complexity, naming), each with a test run.
+- [ ] C4. Review the 23 shift-left and 8 ai-detection findings.
+
+### Phase D — Coverage to 99%
+
+- [ ] D1. Coverage report per crate with the worst modules listed.
+- [ ] D2. Add real tests for uncovered error paths and adapters.
+- [ ] D3. Add property tests for the proof verifier and oracle invariants.
+- [ ] D4. Enforce a coverage floor in CI.
+
+### Phase E — Documentation
+
+- [ ] E1. `cargo doc` with `-D warnings` for every crate.
+- [ ] E2. markdownlint over all Markdown; fix findings.
+- [ ] E3. Sweep stale versions/SDK references with a grep gate
+  (`rmcp 2`, `0.6.x`, old release names).
+- [ ] E4. API doc coverage: every public item documented.
+
+### Phase F — Web and accessibility (WCAG 2.1 AAA)
+
+- [ ] F1. Automated axe/HTMLCS pass over `site/`.
+- [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
+- [ ] F3. Visible focus indicators on every interactive element.
+- [ ] F4. Keyboard-only navigation, landmarks, headings, alt text, language.
+- [ ] F5. Reduced-motion and zoom/reflow checks.
+
+### Phase G — CI/CD and GitForge
+
+- [ ] G1. Run the `.gitforge.yml` pipeline locally with `gitforge`.
+- [ ] G2. Reconcile the GitHub mirror with the GitForge pipeline.
+- [ ] G3. Pin actions by digest, least-privilege permissions, cache keys.
+- [ ] G4. Keep the e2e job green and the supply-chain job actionable.
+
+### Phase H — E2E and release
+
+- [ ] H1. Run every e2e suite (HTTP, MCP, CLI, WASM).
+- [ ] H2. Full final gate.
+- [ ] H3. Cut the next release with the native asset matrix entry.
+- [ ] H4. Deploy the landing page or record why deploy is not applicable.
+
+## 4. Dependencies and order
+
+A → B → C → D → E → F → G → H. Aegis baseline repair (A) must precede
+finding work, otherwise triage is against noise. Coverage (D) follows lint
+(C) so code churn does not invalidate measurements. Release (H) is last.
+
+## 5. Risks
+
+- Regenerating a 26 MB baseline can mask real findings: every suppression
+  must be reviewed, never bulk-accepted.
+- Coverage targets can encourage low-value tests: tests must catch
+  plausible consumer-visible bugs (repository rule).
+- The host build queue can stall verification; the T5500 is available for
+  CPU work when needed.
+- The GitHub supply-chain job stays red until chrono is resolved upstream;
+  this is recorded, not hidden.
+
+## 6. Progress log
+
+- 2026-12-14: baseline audit (A0) recorded; Aegis scan run; plan written.
