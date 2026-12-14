@@ -1328,7 +1328,7 @@ html[data-theme="light"] .lg-exit { border-color: #0a5a4f; }
   padding: 0.42rem 0.7rem;
   width: min(17rem, 60vw);
 }
-.game-switch-search:focus { outline: none; border-color: var(--teal); }
+.game-switch-search:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
 .game-switch-count { font-size: 0.8rem; color: var(--ink-dim); }
 
 /* ===== toc filter box ===== */
@@ -1344,7 +1344,7 @@ html[data-theme="light"] .lg-exit { border-color: #0a5a4f; }
   width: 100%;
   box-sizing: border-box;
 }
-.toc-filter:focus { outline: none; border-color: var(--teal); }
+.toc-filter:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
 .toc-filter::placeholder { color: var(--ink-dim); }
 
 /* ===== cube: shape mods, move history rail, advanced panel LEFT ===== */
@@ -1930,7 +1930,7 @@ label.game-slider.is-off { opacity: 0.45; }
   background: var(--card); border: 1px solid var(--line); border-radius: 9px;
   padding: 0.5rem 0.65rem; max-width: 34rem; resize: vertical;
 }
-.rating-feedback:focus { outline: none; border-color: var(--teal); }
+.rating-feedback:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
 .rating-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .pg-rating-badge {
   font-size: 0.78rem; color: #fbbf24; letter-spacing: 0.06em;

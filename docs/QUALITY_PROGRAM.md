@@ -100,7 +100,12 @@ defect, not 9,917 new regressions.
 
 - [ ] F1. Automated axe/HTMLCS pass over `site/`.
 - [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
-- [ ] F3. Visible focus indicators on every interactive element.
+  - Checked 2026-12-14: primary pairs are AAA (dark 17.48/13.26, light
+    16.17/7.51); remaining component pairs still need checking.
+- [x] F3. Visible focus indicators on every interactive element.
+  - Removed the last `outline: none` focus overrides (`.docs-filter`,
+    `.toc-filter`, `.game-switch-search`, `.rating-feedback`) in favor of the
+    global 2px teal `:focus-visible` outline.
 - [ ] F4. Keyboard-only navigation, landmarks, headings, alt text, language.
 - [ ] F5. Reduced-motion and zoom/reflow checks.
 
