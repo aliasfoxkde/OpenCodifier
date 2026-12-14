@@ -6,7 +6,7 @@ mirrors it. Every phase ends with verification and a commit.
 ## 1. Honest baseline (2026-12-14, `main`)
 
 | Gate | Current state | Target |
-|---|---|---|
+| --- | --- | --- |
 | `cargo fmt --check` | clean | clean |
 | Clippy (`-D warnings`, all + pedantic) | clean for the engine; per-crate runs clean | clean workspace-wide |
 | Unit/integration/doc tests | pass per crate (12 members) | 100% pass |
@@ -21,7 +21,7 @@ mirrors it. Every phase ends with verification and a commit.
 ### Aegis composition (why the raw count is not the work)
 
 | Category | Count | Read |
-|---|---:|---|
+| --- | ---: | --- |
 | ai-slop (info) | 8,588 | prose/style patterns across docs; triage, do not bulk-edit |
 | code-quality | 1,072 | includes 33 `rust-unwrap-usage`, 19 `rust-expect-usage` (mostly test modules, where allowed) |
 | pii | 75 | **false positives**: long digit runs in benchmark JSON summaries |
@@ -73,7 +73,7 @@ defect, not 9,917 new regressions.
   into this document.
 
   | Crate | Regions | Functions | Lines |
-  |---|---:|---:|---:|
+  | --- | ---: | ---: | ---: |
   | opencodifier-core | 94.42% | 90.79% | 94.04% |
   | opencodifier-schema | 97.36% | 95.38% | 98.53% |
   | opencodifier-engine | 97.06% | 97.90% | 97.38% |
