@@ -12,7 +12,7 @@ mirrors it. Every phase ends with verification and a commit.
 | Unit/integration/doc tests | pass per crate (12 members) | 100% pass |
 | `cargo deny check advisories` | 1 remaining: chrono (unmaintained, via rmcp 3.13) | 0 or an explicit, reviewed ignore |
 | Aegis scan | **9,917 findings** (20 critical, 1 high, 83 medium, 1,224 low, 8,589 info); baseline suppressed **0** | 0 unsuppressed findings |
-| Coverage | not yet measured | 99% lines/regions on shipped code |
+| Coverage | 80.1%–98.5% lines per crate (lowest: ffi 80.1, config 85.1, wasm 92.1); no crate at 99% | 99% lines/regions on shipped code |
 | WCAG 2.1 AAA (landing page) | not audited | AAA with a written exception list |
 | CI/CD of record | GitForge config present; GitHub mirror has a known-red supply-chain job | local GitForge run green |
 | Release | v0.7.0 published (`785ed850…` native asset) | next cut fully green |
@@ -62,8 +62,25 @@ defect, not 9,917 new regressions.
 - [ ] A2. Scope the scan (exclude generated benchmark runs and `target/`)
   and regenerate `.aegis/baseline.json` from reviewed findings.
 - [ ] A3. Record the suppression rationale per accepted fingerprint.
-- [ ] A4. Measure `cargo llvm-cov` per crate and write the coverage table
+- [x] A4. Measure `cargo llvm-cov` per crate and write the coverage table
   into this document.
+
+  | Crate | Regions | Functions | Lines |
+  |---|---:|---:|---:|
+  | opencodifier-core | 94.42% | 90.79% | 94.04% |
+  | opencodifier-schema | 97.36% | 95.38% | 98.53% |
+  | opencodifier-engine | 97.06% | 97.90% | 97.38% |
+  | opencodifier-runtime | 96.90% | 97.01% | 94.88% |
+  | opencodifier-model | 94.72% | 91.93% | 93.23% |
+  | opencodifier-http | 93.25% | 88.49% | 92.78% |
+  | opencodifier-mcp | 94.72% | 87.69% | 95.99% |
+  | opencodifier-cli | 92.62% | 87.50% | 94.75% |
+  | opencodifier-wasm | 88.05% | 82.35% | 92.05% |
+  | opencodifier-ffi | 82.35% | 76.09% | 80.11% |
+  | opencodifier-itemgen | 95.43% | 89.96% | 96.56% |
+  | opencodifier-config | 81.90% | 83.78% | 85.08% |
+
+  Nearest first: `ffi`, `config`, `wasm`, `http`, `model`.
 
 ### Phase B — Supply chain
 
@@ -143,3 +160,4 @@ finding work, otherwise triage is against noise. Coverage (D) follows lint
 ## 6. Progress log
 
 - 2026-12-14: baseline audit (A0) recorded; Aegis scan run; plan written.
+- 2026-12-14: per-crate coverage measured (A4); focus-indicator fixes landed.
