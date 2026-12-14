@@ -100,6 +100,11 @@ defect, not 9,917 new regressions.
 
 - [ ] C1. Split test-module allowances from production code; verify every
   `unwrap`/`expect` flagged is test-only.
+  - Audited 2026-12-14: every crate inherits `[workspace.lints]`; the FFI
+    crate restates the table with one documented `unsafe_code` exception
+    and a parity test. No missing lint inheritance. The Aegis
+    `rust-unwrap-usage`/`rust-expect-usage` count is still to be triaged
+    against test modules.
 - [ ] C2. Enable the strict lint set in every crate manifest.
 - [ ] C3. Address the 1,072 code-quality findings one category at a time
   (nested callbacks, complexity, naming), each with a test run.
@@ -136,6 +141,13 @@ defect, not 9,917 new regressions.
 ### Phase G — CI/CD and GitForge
 
 - [ ] G1. Run the `.gitforge.yml` pipeline locally with `gitforge`.
+  - Ran 2026-12-14: `gitforge check --fast` executes the gate and reports
+    `fmt ok`, then stops with exit 75 because workspace-wide `cargo
+    clippy`/`cargo test` are refused by this host's admission policy
+    ("must use the managed host queue"). The managed queue is not exposed
+    to this session, so full local GitForge validation is blocked by the
+    host, not by the repository. Per-crate clippy and test runs are the
+    available equivalent.
 - [ ] G2. Reconcile the GitHub mirror with the GitForge pipeline.
 - [ ] G3. Pin actions by digest, least-privilege permissions, cache keys.
 - [ ] G4. Keep the e2e job green and the supply-chain job actionable.
