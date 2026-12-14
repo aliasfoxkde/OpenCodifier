@@ -1,0 +1,4 @@
+# Table rows carry data and cannot be wrapped; prose is still checked.
+MD013:
+  line_length: 100
+  tables: false
