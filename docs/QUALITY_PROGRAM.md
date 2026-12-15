@@ -119,6 +119,13 @@ defect, not 9,917 new regressions.
 ### Phase D — Coverage to 99%
 
 - [ ] D1. Coverage report per crate with the worst modules listed.
+  - 2026-12-15: `opencodifier-ffi` reads 80.11% lines, but its ABI is
+    already driven end to end by the 13.9 KB `tests/c_abi.rs` (version,
+    engine lifecycle, decide, batch, nulls, hostile input, last-error).
+    The calls go through `extern "C"` declarations, so llvm-cov does not
+    attribute them to the instrumented rlib functions: the number is a
+    measurement artifact, not an untested ABI. Chasing it would add
+    duplicate tests, so it is recorded instead.
 - [ ] D2. Add real tests for uncovered error paths and adapters.
 - [ ] D3. Add property tests for the proof verifier and oracle invariants.
 - [ ] D4. Enforce a coverage floor in CI.
