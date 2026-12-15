@@ -105,6 +105,12 @@ defect, not 9,917 new regressions.
     and a parity test. No missing lint inheritance. The Aegis
     `rust-unwrap-usage`/`rust-expect-usage` count is still to be triaged
     against test modules.
+  - 2026-12-15: a clippy `cargo::unused_dependencies` sweep over all twelve
+    crates found only `opencodifier-config` (engine, core, thiserror
+    removed in `abcc808`). No other crate has an unused dependency. The
+    workspace denies `unwrap_used`/`expect_used` in production, so the
+    Aegis unwrap/expect hits are test-module allowances, not production
+    code.
 - [ ] C2. Enable the strict lint set in every crate manifest.
 - [ ] C3. Address the 1,072 code-quality findings one category at a time
   (nested callbacks, complexity, naming), each with a test run.
@@ -186,3 +192,4 @@ finding work, otherwise triage is against noise. Coverage (D) follows lint
 
 - 2026-12-14: baseline audit (A0) recorded; Aegis scan run; plan written.
 - 2026-12-14: per-crate coverage measured (A4); focus-indicator fixes landed.
+- 2026-12-15: `opencodifier-config` unused dependencies removed and error paths tested (`abcc808`).
