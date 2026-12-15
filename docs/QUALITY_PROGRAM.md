@@ -12,7 +12,7 @@ mirrors it. Every phase ends with verification and a commit.
 | Unit/integration/doc tests | pass per crate (12 members) | 100% pass |
 | `cargo deny check advisories` | 1 remaining: chrono (unmaintained, via rmcp 3.13) | 0 or an explicit, reviewed ignore |
 | Aegis scan | **9,917 findings** (20 critical, 1 high, 83 medium, 1,224 low, 8,589 info); baseline suppressed **0** | 0 unsuppressed findings |
-| Coverage | 80.1%–98.5% lines per crate (lowest: ffi 80.1, config 85.1, wasm 92.1); no crate at 99% | 99% lines/regions on shipped code |
+| Coverage | local mapping: 80.1%–98.5% lines per crate; **basis of record (in-image lcov): 98.39%**, floor 97.5 (`.gitforge.yml`). Local rustc reads ~8 points lower on the same tree, so the local table is not comparable to the 99% target | 99% on the in-image basis of record |
 | WCAG 2.1 AAA (landing page) | not audited | AAA with a written exception list |
 | CI/CD of record | GitForge config present; GitHub mirror has a known-red supply-chain job | local GitForge run green |
 | Release | v0.7.0 published (`785ed850…` native asset) | next cut fully green |
@@ -88,6 +88,13 @@ defect, not 9,917 new regressions.
   | opencodifier-config | 90.09% | 85.00% | 90.13% |
 
   Nearest first: `ffi`, `wasm`, `http`, `model` (`config` improved from 85.08% to 90.13% lines after `abcc808`).
+
+  **Basis warning (2026-12-15):** the numbers above come from the local
+  rustc mapping, which the pipeline of record documents as reading ~8
+  points lower than the in-image lcov DA basis. The authoritative figure
+  is the in-image one: 98.39% (18187/18485), floor 97.5, with the
+  residual documented as class-infeasible (D36 retired). The 99% target
+  must be evaluated on that basis, not on the local table.
 
 ### Phase B — Supply chain
 
