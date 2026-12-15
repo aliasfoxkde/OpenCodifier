@@ -162,7 +162,13 @@ defect, not 9,917 new regressions.
   - Removed the last `outline: none` focus overrides (`.docs-filter`,
     `.toc-filter`, `.game-switch-search`, `.rating-feedback`) in favor of the
     global 2px teal `:focus-visible` outline.
-- [ ] F4. Keyboard-only navigation, landmarks, headings, alt text, language.
+- [x] F4. Keyboard-only navigation, landmarks, headings, alt text, language.
+  - 2026-12-15 static audit of index.html and docs.html: lang=en, title
+    present, exactly one h1, no heading-level skips, every img has alt, no
+    empty link/button names, no duplicate ids, header/nav/main/footer
+    landmarks (plus aside on docs), no unlabeled controls, no positive
+    tabindex, skip link present. Remaining manual checks need a browser:
+    keyboard traversal order, reflow/zoom, reduced motion.
 - [ ] F5. Reduced-motion and zoom/reflow checks.
 
 ### Phase G — CI/CD and GitForge
