@@ -85,9 +85,9 @@ defect, not 9,917 new regressions.
   | opencodifier-wasm | 88.05% | 82.35% | 92.05% |
   | opencodifier-ffi | 82.35% | 76.09% | 80.11% |
   | opencodifier-itemgen | 95.43% | 89.96% | 96.56% |
-  | opencodifier-config | 81.90% | 83.78% | 85.08% |
+  | opencodifier-config | 90.09% | 85.00% | 90.13% |
 
-  Nearest first: `ffi`, `config`, `wasm`, `http`, `model`.
+  Nearest first: `ffi`, `wasm`, `http`, `model` (`config` improved from 85.08% to 90.13% lines after `abcc808`).
 
 ### Phase B — Supply chain
 
