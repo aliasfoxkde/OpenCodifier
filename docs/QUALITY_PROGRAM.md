@@ -149,6 +149,12 @@ defect, not 9,917 new regressions.
     host, not by the repository. Per-crate clippy and test runs are the
     available equivalent.
 - [ ] G2. Reconcile the GitHub mirror with the GitForge pipeline.
+  - Diffed 2026-12-14: `.github/workflows/ci.yml` defines
+    lint/test/doc/e2e/supply-chain; the GitForge pipeline of record
+    additionally defines the `coverage` lane (lcov DA basis, fixed 97.5
+    floor, in-image measured 98.39%). **Mirror gap: coverage.** Adding it
+    needs an llvm-cov-enabled runner and an in-image measurement, so it is
+    recorded rather than guessed.
 - [ ] G3. Pin actions by digest, least-privilege permissions, cache keys.
 - [ ] G4. Keep the e2e job green and the supply-chain job actionable.
 
