@@ -154,8 +154,10 @@ defect, not 9,917 new regressions.
   - Palette matrix 2026-12-15 (both themes, text tokens on surface tokens):
     no pair below AA 4.5. Two light-theme pairs miss AAA for normal text:
     `amber on bg-2` 6.83 and `teal on bg-2` 6.95 (they pass AAA large text
-    at 4.5). Decision: use them only at large sizes or darken the tokens;
-    dark theme has no such pair.
+    at 4.5). Dark theme has no such pair. **Fixed 2026-12-15** by minimally
+    darkening the light-theme tokens: `--amber` #7a430c -> #713e0b (7.51)
+    and `--teal` #0a5a4f -> #095449 (7.57) against `bg-2`; all other light
+    surfaces are lighter, so every pair now clears AAA normal text.
 - [x] F3. Visible focus indicators on every interactive element.
   - Removed the last `outline: none` focus overrides (`.docs-filter`,
     `.toc-filter`, `.game-switch-search`, `.rating-feedback`) in favor of the
