@@ -181,8 +181,15 @@ defect, not 9,917 new regressions.
     additionally defines the `coverage` lane (lcov DA basis, fixed 97.5
     floor, in-image measured 98.39%). **Mirror gap: coverage.** Adding it
     needs an llvm-cov-enabled runner and an in-image measurement, so it is
-    recorded rather than guessed.
-- [ ] G3. Pin actions by digest, least-privilege permissions, cache keys.
+    recorded rather than guessed. Follow-up 2026-12-15: the coverage
+    lane is intentionally GitForge-only, because the 97.5 floor is only
+    valid in the pinned CI image (the mirror toolchain reads ~8 points
+    lower). The remaining mirror gaps are the Aegis scan (the pinned tool
+    is not publicly installable) - action pinning is fixed under G3.
+- [x] G3. Pin actions by digest, least-privilege permissions, cache keys.
+  - 2026-12-15: `actions/checkout` and `dtolnay/rust-toolchain` pinned to
+    commit SHAs in every workflow; `permissions: contents: read` was
+    already least-privilege; YAML re-validated.
 - [ ] G4. Keep the e2e job green and the supply-chain job actionable.
 
 ### Phase H — E2E and release
