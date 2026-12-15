@@ -150,7 +150,12 @@ defect, not 9,917 new regressions.
 - [ ] F1. Automated axe/HTMLCS pass over `site/`.
 - [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
   - Checked 2026-12-14: primary pairs are AAA (dark 17.48/13.26, light
-    16.17/7.51); remaining component pairs still need checking.
+    16.17/7.51).
+  - Palette matrix 2026-12-15 (both themes, text tokens on surface tokens):
+    no pair below AA 4.5. Two light-theme pairs miss AAA for normal text:
+    `amber on bg-2` 6.83 and `teal on bg-2` 6.95 (they pass AAA large text
+    at 4.5). Decision: use them only at large sizes or darken the tokens;
+    dark theme has no such pair.
 - [x] F3. Visible focus indicators on every interactive element.
   - Removed the last `outline: none` focus overrides (`.docs-filter`,
     `.toc-filter`, `.game-switch-search`, `.rating-feedback`) in favor of the
