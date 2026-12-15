@@ -1524,12 +1524,9 @@ dependencies = [
 name = "opencodifier-config"
 version = "0.7.0"
 dependencies = [
- "opencodifier-core",
- "opencodifier-engine",
  "serde",
  "serde_json",
  "tempfile",
- "thiserror",
 ]
 
 [[package]]
