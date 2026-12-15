@@ -213,4 +213,5 @@ finding work, otherwise triage is against noise. Coverage (D) follows lint
 
 - 2026-12-14: baseline audit (A0) recorded; Aegis scan run; plan written.
 - 2026-12-14: per-crate coverage measured (A4); focus-indicator fixes landed.
+- 2026-12-15: e2e validation at the branch tip: `scripts/e2e_validate.py` 30/30 checks pass (HTTP serve, MCP tools, recipes).
 - 2026-12-15: `opencodifier-config` unused dependencies removed and error paths tested (`abcc808`).
