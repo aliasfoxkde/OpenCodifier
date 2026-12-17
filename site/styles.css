@@ -34,7 +34,8 @@
   --cursor-glow: rgba(94, 234, 212, 0.075);  /* pointer-following mesh glow */
   --tint-row: rgba(94, 234, 212, 0.07);      /* table hairlines */
   --tint-sm: rgba(94, 234, 212, 0.055);      /* pill/chip/bar-track fills */
-  --pill-bg: #0a1512;                        /* opaque pill fill — backdrop grid must not show through */
+  --pill-bg: #0a1512;
+  --pill-ink: #5eead4;                        /* opaque pill fill — backdrop grid must not show through */
   --tint-md: rgba(94, 234, 212, 0.09);       /* code bg, rung-num, rung active */
   --tint-lg: rgba(94, 234, 212, 0.12);       /* active tab */
   --tint-xl: rgba(94, 234, 212, 0.14);       /* chip-on fill */
@@ -354,7 +355,7 @@ html.no-js .theme-toggle, html.no-js #to-top { display: none; }
 .hero-badges { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin: 1.15rem 0 0.9rem; }
 .pill {
   font-size: 0.76rem; font-weight: 600; letter-spacing: 0.04em;
-  color: var(--teal); border: 1px solid var(--line);
+  color: var(--pill-ink); border: 1px solid var(--line);
   padding: 0.28rem 0.8rem; border-radius: 999px;
   background: var(--pill-bg);
 }
