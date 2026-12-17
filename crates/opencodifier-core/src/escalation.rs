@@ -456,4 +456,40 @@ mod tests {
         assert_ne!(report.payload.guidance, "");
         report.validate().expect("still valid after an impossible cut");
     }
+
+    #[test]
+    fn rejects_empty_identity_fields_and_bad_partial_probability() {
+        let mut bad = sample();
+        bad.payload.question.kind.clear();
+        assert!(matches!(bad.validate(), Err(CoreError::InvalidEscalation { .. })));
+
+        let mut bad = sample();
+        bad.payload.question.text.clear();
+        assert!(matches!(bad.validate(), Err(CoreError::InvalidEscalation { .. })));
+
+        let mut bad = sample();
+        bad.engine.model_id.clear();
+        assert!(matches!(bad.validate(), Err(CoreError::InvalidEscalation { .. })));
+
+        let mut bad = sample();
+        bad.engine.engine_semver.clear();
+        assert!(matches!(bad.validate(), Err(CoreError::InvalidEscalation { .. })));
+
+        let mut bad = sample();
+        if let Some(partial) = &mut bad.payload.partial_answer {
+            partial.probability = f64::INFINITY;
+        }
+        assert!(matches!(bad.validate(), Err(CoreError::InvalidEscalation { .. })));
+    }
+
+    #[test]
+    fn guidance_cut_respects_utf8_boundaries() {
+        let mut report = sample();
+        report.payload.guidance = "é".repeat(400);
+        report.fit_to(300);
+        assert!(report.payload.truncated);
+        assert_ne!(report.payload.guidance, "");
+        assert!(report.payload.guidance.chars().all(|c| c == 'é'));
+        report.validate().expect("valid after a multibyte cut");
+    }
 }
