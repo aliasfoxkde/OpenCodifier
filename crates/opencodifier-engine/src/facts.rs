@@ -539,18 +539,16 @@ pub(crate) fn extract_constraint_evidence(
             && is_name(&tokens[5])
             && is_name(&tokens[7])
         {
-            {
-                constraints.push(SpannedConstraint {
-                    constraint: ConstraintEvidence::Requires {
-                        if_var: tokens[1].clone(),
-                        if_value: tokens[3].clone(),
-                        then_var: tokens[5].clone(),
-                        then_value: tokens[7].clone(),
-                    },
-                    start,
-                    end,
-                });
-            }
+            constraints.push(SpannedConstraint {
+                constraint: ConstraintEvidence::Requires {
+                    if_var: tokens[1].clone(),
+                    if_value: tokens[3].clone(),
+                    then_var: tokens[5].clone(),
+                    then_value: tokens[7].clone(),
+                },
+                start,
+                end,
+            });
         }
     }
     (domains, constraints)
@@ -1008,5 +1006,52 @@ mod horn_evidence_tests {
         let (relations, _) = extract_horn_evidence("a supports b. a supports b.");
         assert_eq!(relations.len(), 2);
         assert_ne!(relations[0].start, relations[1].start);
+    }
+
+    #[test]
+    fn extracts_every_constraint_form_with_spans() {
+        let text = "a can be red, blue. a is one of red, blue. a is not blue. \
+                    a and b differ. if a is red then b is one.";
+        let (domains, constraints) = extract_constraint_evidence(text);
+        assert_eq!(domains.len(), 1);
+        assert_eq!(domains[0].var, "a");
+        assert_eq!(domains[0].values, vec!["red", "blue"]);
+        assert_eq!(constraints.len(), 4);
+        assert!(matches!(constraints[0].constraint, ConstraintEvidence::Allowed { .. }));
+        assert!(matches!(constraints[1].constraint, ConstraintEvidence::Forbidden { .. }));
+        assert!(matches!(constraints[2].constraint, ConstraintEvidence::NotEqual { .. }));
+        assert_eq!(
+            constraints[3].constraint,
+            ConstraintEvidence::Requires {
+                if_var: "a".into(),
+                if_value: "red".into(),
+                then_var: "b".into(),
+                then_value: "one".into(),
+            }
+        );
+        for constraint in &constraints {
+            assert!(text.get(constraint.start..constraint.end).is_some());
+        }
+        assert_eq!(&text[domains[0].start..domains[0].end], "a can be red, blue");
+    }
+
+    #[test]
+    fn malformed_constraint_sentences_are_ignored() {
+        let text = "a can be. a is one of. if a is red then b. a and b.";
+        let (domains, constraints) = extract_constraint_evidence(text);
+        assert!(domains.is_empty());
+        assert!(constraints.is_empty());
+    }
+
+    #[test]
+    fn extracts_positive_and_negative_dependencies() {
+        let text = "a depends on b. a does not depend on b. a depends b.";
+        let relations = extract_dependency_evidence(text);
+        assert_eq!(relations.len(), 2);
+        assert!(relations[0].positive);
+        assert!(!relations[1].positive);
+        assert_eq!(relations[0].atom, EvidenceAtom::new("a", "depends_on", "b"));
+        assert_eq!(&text[relations[0].start..relations[0].end], "a depends on b");
+        assert_eq!(&text[relations[1].start..relations[1].end], "a does not depend on b");
     }
 }
