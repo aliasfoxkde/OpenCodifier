@@ -93,7 +93,10 @@ defect, not 9,917 new regressions.
   (`opencodifier-ci-rust:2`, rustc 1.90.0, aegis 0.6.3) was run through
   Docker with the source staged into the image (this host's Docker daemon
   cannot see bind mounts). Result: **97.37% (23514/24150), below the 97.5
-  floor**. The drop from the recorded 98.39% is the new proof/operator code.
+  floor**; after reviewed tests for the extractors, verifier rejections,
+  NLI scorer failure and vision geometry it is **97.70% (23698/24255)**,
+  floor passing. The drop from the recorded 98.39% was the new
+  proof/operator code.
   Worst files: model/vision 66 missed, engine/proof 43, engine/facts 40,
   model/nli 40, engine/executor 35, wasm/lib 33, http/routes 25,
   engine/relational 21. The same image runs fmt, clippy `-D warnings` and
