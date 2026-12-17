@@ -96,6 +96,13 @@ defect, not 9,917 new regressions.
     and prose; the real code surface is the 42 crate and 42 workflow
     findings. Next: scope the scan for generated data/docs, then review
     those 84.
+  - Crate/workflow review 2026-12-17 (196 findings): 105 unwrap/expect
+    (test modules), 35 interpretability-tool and 33 magic-number in
+    comments/tests, 3 nested-callbacks (2 in tests, 1 in the Horn
+    operator), 1 print-statement in `cli/error.rs` (intentional: clap
+    writes help/version/errors to their proper streams), 1 todo-comment
+    (docs). No production defect identified; the rest are changelog/docs
+    markers.
 - [ ] A3. Record the suppression rationale per accepted fingerprint.
 - [x] A4. Measure `cargo llvm-cov` per crate and write the coverage table
   into this document.
