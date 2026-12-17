@@ -165,6 +165,12 @@ defect, not 9,917 new regressions.
 ### Phase F — Web and accessibility (WCAG 2.1 AAA)
 
 - [ ] F1. Automated axe/HTMLCS pass over `site/`.
+  - Attempted 2026-12-17: Lighthouse (axe engine) against the served page
+    failed twice with `NO_FCP` (no first contentful paint), and a direct
+    headless Chrome `--dump-dom` produced no DOM within 60 s. Chrome
+    launches but cannot paint in this host environment, so automated
+    browser checks are blocked here, not skipped by choice. The static
+    structural audit under F4 stands as the available evidence.
 - [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
   - Checked 2026-12-14: primary pairs are AAA (dark 17.48/13.26, light
     16.17/7.51).
