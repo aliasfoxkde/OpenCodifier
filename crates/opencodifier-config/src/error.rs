@@ -98,9 +98,7 @@ mod tests {
     fn every_variant_has_a_stable_code_and_message() {
         let cases = [
             (
-                ConfigError::EnvPointeeMissing {
-                    path: "/missing.toml".into(),
-                },
+                ConfigError::EnvPointeeMissing { path: "/missing.toml".into() },
                 "config.env_pointee_missing",
                 "$OPENCODIFIER_CONFIG names a missing file: /missing.toml",
             ),
@@ -113,18 +111,12 @@ mod tests {
                 "cannot read /x.toml: permission denied",
             ),
             (
-                ConfigError::Parse {
-                    path: "/x.toml".into(),
-                    reason: "expected value".into(),
-                },
+                ConfigError::Parse { path: "/x.toml".into(), reason: "expected value".into() },
                 "config.parse",
                 "/x.toml: expected value",
             ),
             (
-                ConfigError::UnknownKey {
-                    path: "/x.toml".into(),
-                    key: "server.porrt".into(),
-                },
+                ConfigError::UnknownKey { path: "/x.toml".into(), key: "server.porrt".into() },
                 "config.unknown_key",
                 "unknown key `server.porrt`",
             ),
@@ -149,9 +141,6 @@ mod tests {
     #[test]
     fn implements_the_standard_error_trait() {
         fn assert_error<E: std::error::Error>(_: &E) {}
-        assert_error(&ConfigError::Parse {
-            path: "p".into(),
-            reason: "r".into(),
-        });
+        assert_error(&ConfigError::Parse { path: "p".into(), reason: "r".into() });
     }
 }

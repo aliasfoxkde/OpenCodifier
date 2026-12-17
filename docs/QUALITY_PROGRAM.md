@@ -89,6 +89,20 @@ defect, not 9,917 new regressions.
 
   Nearest first: `ffi`, `wasm`, `http`, `model` (`config` improved from 85.08% to 90.13% lines after `abcc808`).
 
+  **In-image measurement (2026-12-16):** the pinned CI image
+  (`opencodifier-ci-rust:2`, rustc 1.90.0, aegis 0.6.3) was run through
+  Docker with the source staged into the image (this host's Docker daemon
+  cannot see bind mounts). Result: **97.37% (23514/24150), below the 97.5
+  floor**. The drop from the recorded 98.39% is the new proof/operator code.
+  Worst files: model/vision 66 missed, engine/proof 43, engine/facts 40,
+  model/nli 40, engine/executor 35, wasm/lib 33, http/routes 25,
+  engine/relational 21. The same image runs fmt, clippy `-D warnings` and
+  the full workspace test suite green, which reproduces the pipeline of
+  record locally. Aegis 0.6.3 in-image also reports `suppressed_count: 0`,
+  confirming the baseline is stale against the current tree (1,570 findings:
+  22 critical, 5 high, 110 medium, 1,432 low) and must be regenerated
+  after triage.
+
   **Basis warning (2026-12-15):** the numbers above come from the local
   rustc mapping, which the pipeline of record documents as reading ~8
   points lower than the in-image lcov DA basis. The authoritative figure
