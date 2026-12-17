@@ -6,6 +6,23 @@ project does not yet guarantee a stable public API — version `0.x`
 releases may break, and every breaking change is recorded in this file
 (and reflected in `docs/DECISIONS.md` where a binding decision moves).
 
+## [0.7.1] — 2026-12-17
+
+### Fixed
+
+- `url` 2.5.9 (RUSTSEC-2026-0592) and `rmcp` 3.13.0 (two SDK advisories); yanked
+  serde and pin-project-lite releases refreshed.
+- `config_from_dir_json` now rejects a present non-numeric `hidden_size`
+  instead of silently using the base width.
+- CI rustfmt drift in the config tests; WCAG landmark names and button types
+  on the landing page.
+
+### Changed
+
+- Workspace version 0.7.1.
+- Aegis baseline regenerated from the fully triaged pinned scan; the pinned
+  CI gate (fmt, clippy, tests, docs, coverage floor) is reproduced locally.
+
 ## [0.7.0] — 2026-12-12
 
 ### Added
