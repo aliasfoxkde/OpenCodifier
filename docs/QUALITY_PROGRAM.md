@@ -84,8 +84,18 @@ defect, not 9,917 new regressions.
     Also 6 `ssrf-localhost` + 6 `hardcoded-ip` (local fixtures/scripts),
     5 `nested-callbacks`, 5 `go-replace-directive`, 4
     `adversarial-testing`, 3 `terraform-count`, 2 `role-play-override`, 2
-    `cargo-lock`, 1 `missing-limit`, 1 `chart-accessibility`. The 1,432
-    low findings are still untriaged.
+    `cargo-lock`, 1 `missing-limit`, 1 `chart-accessibility`.
+  - Low triage 2026-12-17 (1,442 findings): 852 `magic-number`, 290
+    `excess-line-length`, 84 `interpretability-tool`, 59 `zip-code`, 46
+    `integration-test-marker`, 17 `security-test-marker`, 16
+    `azure-aks-cluster`, 14 `ai-generated-marker`, 10 `azure-functions`, 8
+    `debug-endpoint`, 7 `markdown-code-fence`, 6 `data-augmentation`. By
+    location: 974 in `benchmarks/`, 374 in `docs/`, 42 in `.github/`, 42 in
+    `crates/`, 5 in README, 4 in Cargo.lock, 1 in `site/`. `magic-number`
+    and `zip-code` are pattern false positives over numeric benchmark data
+    and prose; the real code surface is the 42 crate and 42 workflow
+    findings. Next: scope the scan for generated data/docs, then review
+    those 84.
 - [ ] A3. Record the suppression rationale per accepted fingerprint.
 - [x] A4. Measure `cargo llvm-cov` per crate and write the coverage table
   into this document.
