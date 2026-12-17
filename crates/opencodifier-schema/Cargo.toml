@@ -14,7 +14,7 @@ categories = ["data-structures", "parser-implementations"]
 workspace = true
 
 [dependencies]
-opencodifier-core = { path = "../opencodifier-core", version = "0.7.0" }
+opencodifier-core = { path = "../opencodifier-core", version = "0.7.1" }
 serde.workspace = true
 serde_json.workspace = true
 # Base64 for image payloads in the Anthropic/OpenAI adapters (D38). The
