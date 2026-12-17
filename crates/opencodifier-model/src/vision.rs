@@ -170,7 +170,12 @@ pub fn config_from_dir_json(json: &str) -> Result<(Siglip2Config, usize, usize),
             }
             hidden
         }
-        _ => SIGLIP2_BASE_DIMS as u64,
+        Some(other) => {
+            return Err(ModelError::ContractViolation {
+                reason: format!("config.json hidden_size {other} is not a positive integer"),
+            });
+        }
+        None => SIGLIP2_BASE_DIMS as u64,
     };
     Ok((Siglip2Config::new(), narrow(image_size, "image_size")?, narrow(dims, "hidden_size")?))
 }
@@ -630,6 +635,33 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::float_cmp)]
 
     use super::*;
+
+    #[test]
+    fn config_json_accepts_nested_and_flat_documents() {
+        let nested = r#"{"vision_config":{"image_size":256},"text_config":{"hidden_size":768}}"#;
+        let (_, image, dims) = config_from_dir_json(nested).expect("valid nested document");
+        assert_eq!((image, dims), (256, 768));
+
+        let flat = r#"{"image_size":384}"#;
+        let (_, image, dims) = config_from_dir_json(flat).expect("valid flat document");
+        assert_eq!((image, dims), (384, SIGLIP2_BASE_DIMS));
+    }
+
+    #[test]
+    fn config_json_rejects_unusable_geometry() {
+        for bad in [
+            "{",
+            "{}",
+            r#"{"vision_config":{"image_size":0}}"#,
+            r#"{"vision_config":{"image_size":16385}}"#,
+            r#"{"vision_config":{"image_size":"big"}}"#,
+            r#"{"vision_config":{"image_size":256},"text_config":{"hidden_size":0}}"#,
+            r#"{"vision_config":{"image_size":256},"text_config":{"hidden_size":4097}}"#,
+            r#"{"vision_config":{"image_size":256},"text_config":{"hidden_size":"big"}}"#,
+        ] {
+            assert!(config_from_dir_json(bad).is_err(), "accepted {bad}");
+        }
+    }
     use opencodifier_core::{Candidate, ImageMediaType, ScoreLevel};
     use std::collections::BTreeMap;
 
