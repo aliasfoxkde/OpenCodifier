@@ -45,7 +45,7 @@
 
 <div class="bg-mesh" aria-hidden="true"></div>
 
-<nav class="nav">
+<nav class="nav" aria-label="Primary">
   <a class="brand" href="#top">
     <img src="assets/logo.svg" alt="" width="22" height="22">
     opencodifier
@@ -169,9 +169,9 @@
 
   <div class="chart-card reveal">
     <div class="chart-tabs" role="tablist" aria-label="Chart metric">
-      <button class="tab active" data-metric="acc" role="tab" id="tab-acc" aria-selected="true" aria-controls="chart-panel">Accuracy</button>
-      <button class="tab" data-metric="lat" role="tab" id="tab-lat" aria-selected="false" aria-controls="chart-panel" tabindex="-1">Latency (p50)</button>
-      <button class="tab" data-metric="cost" role="tab" id="tab-cost" aria-selected="false" aria-controls="chart-panel" tabindex="-1">Cost per 1M</button>
+      <button type="button" class="tab active" data-metric="acc" role="tab" id="tab-acc" aria-selected="true" aria-controls="chart-panel">Accuracy</button>
+      <button type="button" class="tab" data-metric="lat" role="tab" id="tab-lat" aria-selected="false" aria-controls="chart-panel" tabindex="-1">Latency (p50)</button>
+      <button type="button" class="tab" data-metric="cost" role="tab" id="tab-cost" aria-selected="false" aria-controls="chart-panel" tabindex="-1">Cost per 1M</button>
     </div>
 
     <div id="chart-panel" role="tabpanel" aria-labelledby="tab-acc">
@@ -250,17 +250,17 @@
   </div>
 
   <div class="scenario-row">
-    <button class="scenario" data-scenario="proof">
+    <button type="button" class="scenario" data-scenario="proof">
       <span class="sc-tag">scenario 1</span>
       <strong>"replicas must be 2; prod-03 runs 2"</strong>
       <span class="sc-sub">a question with one provable answer</span>
     </button>
-    <button class="scenario" data-scenario="lexical">
+    <button type="button" class="scenario" data-scenario="lexical">
       <span class="sc-tag">scenario 2</span>
       <strong>"route this invoice-dispute ticket"</strong>
       <span class="sc-sub">a clear lexical match over candidates</span>
     </button>
-    <button class="scenario" data-scenario="hard">
+    <button type="button" class="scenario" data-scenario="hard">
       <span class="sc-tag">scenario 3</span>
       <strong>"which degraded service do we restart first?"</strong>
       <span class="sc-sub">genuinely hard — worth model money</span>
