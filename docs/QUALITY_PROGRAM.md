@@ -210,8 +210,12 @@ defect, not 9,917 new regressions.
     failed twice with `NO_FCP` (no first contentful paint), and a direct
     headless Chrome `--dump-dom` produced no DOM within 60 s. Chrome
     launches but cannot paint in this host environment, so automated
-    browser checks are blocked here, not skipped by choice. The static
-    structural audit under F4 stands as the available evidence.
+    browser checks are blocked here, not skipped by choice.
+  - 2026-12-17 browser-free a11y lint (`html-validate:a11y`) over both
+    pages: 8 errors found and fixed (primary nav landmarks get unique
+    accessible names; six buttons get `type="button"`), then clean exit 0.
+    The static structural audit under F4 stands as the remaining
+    available evidence.
 - [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
   - Checked 2026-12-14: primary pairs are AAA (dark 17.48/13.26, light
     16.17/7.51).
