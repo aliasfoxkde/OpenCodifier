@@ -1148,4 +1148,50 @@ mod tests {
         assert!(verify(&build(atom("a", "depends_on", "c")), &input).is_ok());
         assert_eq!(verify(&build(atom("a", "depends_on", "b")), &input), Err(ProofError::Shape));
     }
+
+    #[test]
+    fn verifier_rejects_structural_mutations() {
+        // Duplicate leaf breaks canonical ordering.
+        let mut cert = valid_cert();
+        let duplicate = cert.leaves[0].clone();
+        cert.leaves.push(duplicate);
+        cert = cert.canonicalize();
+        assert_eq!(verify(&cert, &input()), Err(ProofError::LeafOrder));
+
+        // Premise index out of range.
+        let mut cert = valid_cert();
+        cert.nodes[0].premises.push(Premise::Leaf(99));
+        cert.digest = cert.compute_digest();
+        assert_eq!(verify(&cert, &input()), Err(ProofError::PremiseRef));
+
+        // Root conclusion disagrees with the certificate.
+        let mut cert = valid_cert();
+        cert.conclusion = atom("x", "y", "z");
+        cert.digest = cert.compute_digest();
+        assert_eq!(verify(&cert, &input()), Err(ProofError::Root));
+
+        // Certificate conclusion does not answer the query.
+        let cert = valid_cert();
+        let mut inp = input();
+        inp.query = atom("x", "y", "z");
+        assert_eq!(verify(&cert, &inp), Err(ProofError::Query));
+
+        // Tampered digest.
+        let mut cert = valid_cert();
+        cert.digest = "00".repeat(32);
+        assert_eq!(verify(&cert, &input()), Err(ProofError::Digest));
+
+        // First Horn premise is not a rule leaf.
+        let mut cert = valid_cert();
+        cert.nodes[0].premises[0] = Premise::Leaf(0);
+        cert.digest = cert.compute_digest();
+        assert_eq!(verify(&cert, &input()), Err(ProofError::Shape));
+
+        // Node bound.
+        let mut cert = valid_cert();
+        let node = cert.nodes[0].clone();
+        cert.nodes = vec![node; MAX_PROOF_NODES + 1];
+        cert.digest = cert.compute_digest();
+        assert_eq!(verify(&cert, &input()), Err(ProofError::TooLarge));
+    }
 }
