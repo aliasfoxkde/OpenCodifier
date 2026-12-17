@@ -220,6 +220,13 @@ defect, not 9,917 new regressions.
     accessible names; six buttons get `type="button"`), then clean exit 0.
     The static structural audit under F4 stands as the remaining
     available evidence.
+  - axe via puppeteer (2026-12-17, external hosts blocked, animations
+    disabled) ran on index.html: **2 violations, both contrast** - AA 14
+    nodes, AAA 24 nodes. Examples: `#a78bfa` on `#eee7fe` = 2.26:1 and
+    `#94a3b8` on `#5f6875` = 2.19:1, all inside the runtime-generated
+    `#page-dashboard` demo. The literal colors/classes do not appear in the
+    site sources (generated at runtime), so the fix needs the generator
+    located first. Everything else on the page passes.
 - [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
   - Checked 2026-12-14: primary pairs are AAA (dark 17.48/13.26, light
     16.17/7.51).
