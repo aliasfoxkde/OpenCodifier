@@ -75,8 +75,17 @@ defect, not 9,917 new regressions.
     documentation prose, 3 are code-injection matches in PLAN.md code
     examples. **No critical/high hit is a live vulnerability**; the
     scanner needs scoping for generated measurement JSON and docs before
-    regeneration. The 110 medium and 1,432 low findings are still
-    untriaged.
+    regeneration.
+  - Medium triage 2026-12-17 (146 findings): 87 `rust-unwrap-usage` +
+    24 `rust-expect-usage` = 111, concentrated in `vision.rs` (33),
+    `mcp_e2e.rs` (24), `relational.rs` (23), `proof.rs` (13). The workspace
+    denies both lints in production and clippy is clean, so these are
+    test-module or locally allowed sites; per-line confirmation remains.
+    Also 6 `ssrf-localhost` + 6 `hardcoded-ip` (local fixtures/scripts),
+    5 `nested-callbacks`, 5 `go-replace-directive`, 4
+    `adversarial-testing`, 3 `terraform-count`, 2 `role-play-override`, 2
+    `cargo-lock`, 1 `missing-limit`, 1 `chart-accessibility`. The 1,432
+    low findings are still untriaged.
 - [ ] A3. Record the suppression rationale per accepted fingerprint.
 - [x] A4. Measure `cargo llvm-cov` per crate and write the coverage table
   into this document.
