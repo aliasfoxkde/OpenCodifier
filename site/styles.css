@@ -431,7 +431,7 @@ html.no-js .theme-toggle, html.no-js #to-top { display: none; }
   font-size: 0.72rem; letter-spacing: 0.05em; color: var(--ink-faint);
 }
 .hero-visual-note { margin: 0; font-size: 0.74rem; color: var(--ink-faint); }
-.hero-visual-note a { color: var(--teal); text-decoration: none; }
+.hero-visual-note a { color: var(--teal); text-decoration: underline; text-underline-offset: 0.15em; }
 .hero-visual-note a:hover { text-decoration: underline; }
 
 /* ---------- stat strip ---------- */

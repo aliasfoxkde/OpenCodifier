@@ -210,23 +210,21 @@ defect, not 9,917 new regressions.
     failed twice with `NO_FCP` (no first contentful paint), and a direct
     headless Chrome `--dump-dom` produced no DOM within 60 s. Chrome
     launches but cannot paint in this host environment, so automated
-    browser checks are blocked here, not skipped by choice. Refined
-    2026-12-17: headless Chrome *can* render the page when external hosts
-    are blocked (`--host-resolver-rules`), but Lighthouse still reports
-    `NO_FCP` (its chrome-flags string does not survive shell/CLI parsing
-    intact), so axe automation remains blocked without a custom driver.
+    browser checks are blocked here, not skipped by choice.
+  - axe via puppeteer 2026-12-17. **Correction:** the first runs hit port
+    8091, which was served by an unrelated process; those findings
+    (a `#page-dashboard` contrast set) were discarded. Against the real
+    page on a free port: full WCAG 2.0/2.1 A/AA/AAA tag run = 33 passes,
+    2 incomplete, **1 violation** (`link-in-text-block` on the "API docs"
+    link); contrast rules after the pill fix (`--pill-ink` #5eead4 on
+    #0a1512 = 12.57:1) = **0 violations**; the link rule after adding an
+    underline = **0 violations**. Manual keyboard/reflow checks still
+    need a browser UI.
   - 2026-12-17 browser-free a11y lint (`html-validate:a11y`) over both
     pages: 8 errors found and fixed (primary nav landmarks get unique
     accessible names; six buttons get `type="button"`), then clean exit 0.
     The static structural audit under F4 stands as the remaining
     available evidence.
-  - axe via puppeteer (2026-12-17, external hosts blocked, animations
-    disabled) ran on index.html: **2 violations, both contrast** - AA 14
-    nodes, AAA 24 nodes. Examples: `#a78bfa` on `#eee7fe` = 2.26:1 and
-    `#94a3b8` on `#5f6875` = 2.19:1, all inside the runtime-generated
-    `#page-dashboard` demo. The literal colors/classes do not appear in the
-    site sources (generated at runtime), so the fix needs the generator
-    located first. Everything else on the page passes.
 - [ ] F2. Contrast ratios ≥7:1 text, ≥4.5:1 large text.
   - Checked 2026-12-14: primary pairs are AAA (dark 17.48/13.26, light
     16.17/7.51).
