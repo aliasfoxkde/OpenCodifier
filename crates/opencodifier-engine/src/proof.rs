@@ -1194,4 +1194,52 @@ mod tests {
         cert.digest = cert.compute_digest();
         assert_eq!(verify(&cert, &input()), Err(ProofError::TooLarge));
     }
+
+    #[test]
+    fn dependency_edge_requires_transitive_input_and_matching_conclusion() {
+        let relations = vec![relation(0, "a", "depends_on", "b", true)];
+        let mut input = ProofInput {
+            relations: relations.clone(),
+            rules: Vec::new(),
+            domains: Vec::new(),
+            constraints: Vec::new(),
+            transitive: vec!["depends_on".into()],
+            candidates: vec!["b".into()],
+            query: atom("a", "reachable", ""),
+        };
+        let build = |conclusion: Atom| {
+            let mut b = ProofBuilder::default();
+            let edge = b.relation(0, &relations[0]);
+            b.edge(edge, conclusion);
+            b.finish("b".into()).expect("certificate")
+        };
+        assert!(verify(&build(atom("a", "depends_on", "b")), &input).is_ok());
+        assert_eq!(
+            verify(&build(atom("a", "depends_on", "c")), &input),
+            Err(ProofError::Shape)
+        );
+        input.transitive.clear();
+        assert_eq!(
+            verify(&build(atom("a", "depends_on", "b")), &input),
+            Err(ProofError::Shape)
+        );
+    }
+
+    #[test]
+    fn domain_leaf_must_match_the_evidence() {
+        let input = finite_input();
+        let mut b = ProofBuilder::default();
+        let forged = crate::facts::SpannedDomain {
+            var: "v1".into(),
+            values: input.domains[0].values.clone(),
+            start: input.domains[0].start,
+            end: input.domains[0].end,
+        };
+        let domain = b.domain(0, &forged);
+        let c0 = b.constraint(0, &input.constraints[0]);
+        let c1 = b.constraint(1, &input.constraints[1]);
+        b.constraint_unique(domain, vec![c0, c1], atom("v1", "value", "red"));
+        let cert = b.finish("red".into()).expect("certificate");
+        assert_eq!(verify(&cert, &input), Err(ProofError::LeafMismatch(0)));
+    }
 }
