@@ -305,6 +305,7 @@ finding work, otherwise triage is against noise. Coverage (D) follows lint
 - 2026-12-14: per-crate coverage measured (A4); focus-indicator fixes landed.
 - 2026-12-15: full per-crate test run at the tip: 12/12 crates pass.
 - 2026-12-17: WASM conformance is **toolchain-dependent**: the committed fixture records `a125090c…` (computed by host rustc 1.100) while the pinned 1.90 image computes `441e1c6f…`. Plain `cargo test` in the image passes only against the image-recorded value, and the instrumented `cargo llvm-cov` run fails against the committed one, so the coverage lane cannot complete locally until one toolchain is chosen. This contradicts the recorded in-image 98.39% measurement and needs investigation (possible stale `:2` image vs Dockerfile, or a fixture that should not compare cache-key hashes). Not resolved by overwriting one side.
+- 2026-12-17: coverage excluding the WASM crate completes in the pinned image: **97.85% (23417/23931), floor 97.5 PASS**. The 99% target needs ~275 more lines on that basis; the WASM conformance drift remains the only obstacle to the official combined lane.
 - 2026-12-15: strict clippy (`--all-targets`, workspace lint contract) passes for all 12 crates.
 - 2026-12-15: e2e validation at the branch tip: `scripts/e2e_validate.py` 30/30 checks pass (HTTP serve, MCP tools, recipes).
 - 2026-12-15: `opencodifier-config` unused dependencies removed and error paths tested (`abcc808`).
