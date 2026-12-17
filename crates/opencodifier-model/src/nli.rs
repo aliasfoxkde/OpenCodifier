@@ -517,6 +517,22 @@ mod tests {
     }
 
     #[test]
+    fn scorer_contract_violation_surfaces_as_a_classifier_failure() {
+        let state = State::from_text("the cluster is in alpha region");
+        let verifier = NliVerifier::new(
+            Arc::new(Scripted(vec![0.4])),
+            "nli-zeroshot:model.onnx",
+            Verbalizer::BareDescription,
+        );
+        let error = verifier
+            .decide(&state, &DecisionQuestion::Choice(choice()))
+            .expect_err("the scorer returned one mass for two hypotheses");
+        let text = error.to_string();
+        assert!(text.contains("scripted 1 for 2"), "{text}");
+        assert!(text.contains("nli-zeroshot:model.onnx:bare"), "{text}");
+    }
+
+    #[test]
     fn fixture_is_parseable_and_declares_its_arm() {
         let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("valid json");
         assert_eq!(fixture["entail_index"], 0);
