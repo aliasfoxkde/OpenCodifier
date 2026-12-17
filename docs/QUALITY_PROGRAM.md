@@ -68,6 +68,15 @@ defect, not 9,917 new regressions.
     meaningless until the versions are aligned.
 - [ ] A2. Scope the scan (exclude generated benchmark runs and `target/`)
   and regenerate `.aegis/baseline.json` from reviewed findings.
+  - Triage 2026-12-17 of the 27 critical/high in-image hits: 21 are
+    credit-card/PII pattern matches over numeric benchmark summaries and
+    Markdown prose (no card data exists), 1 is a localhost endpoint
+    literal in the A0 adapter, 2 are "privileged-container" matches in
+    documentation prose, 3 are code-injection matches in PLAN.md code
+    examples. **No critical/high hit is a live vulnerability**; the
+    scanner needs scoping for generated measurement JSON and docs before
+    regeneration. The 110 medium and 1,432 low findings are still
+    untriaged.
 - [ ] A3. Record the suppression rationale per accepted fingerprint.
 - [x] A4. Measure `cargo llvm-cov` per crate and write the coverage table
   into this document.
