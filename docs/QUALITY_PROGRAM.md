@@ -304,6 +304,7 @@ finding work, otherwise triage is against noise. Coverage (D) follows lint
 - 2026-12-14: baseline audit (A0) recorded; Aegis scan run; plan written.
 - 2026-12-14: per-crate coverage measured (A4); focus-indicator fixes landed.
 - 2026-12-15: full per-crate test run at the tip: 12/12 crates pass.
+- 2026-12-17: WASM conformance re-checked in the fully synced pinned image (rustc 1.90): passes. Host rustc 1.100 and the image can compute different cache-key hashes for the same fixture, so fixtures must be recorded from the pinned toolchain; this drift is a known fragility of version-keyed conformance.
 - 2026-12-15: strict clippy (`--all-targets`, workspace lint contract) passes for all 12 crates.
 - 2026-12-15: e2e validation at the branch tip: `scripts/e2e_validate.py` 30/30 checks pass (HTTP serve, MCP tools, recipes).
 - 2026-12-15: `opencodifier-config` unused dependencies removed and error paths tested (`abcc808`).
