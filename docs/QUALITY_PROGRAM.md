@@ -210,7 +210,11 @@ defect, not 9,917 new regressions.
     failed twice with `NO_FCP` (no first contentful paint), and a direct
     headless Chrome `--dump-dom` produced no DOM within 60 s. Chrome
     launches but cannot paint in this host environment, so automated
-    browser checks are blocked here, not skipped by choice.
+    browser checks are blocked here, not skipped by choice. Refined
+    2026-12-17: headless Chrome *can* render the page when external hosts
+    are blocked (`--host-resolver-rules`), but Lighthouse still reports
+    `NO_FCP` (its chrome-flags string does not survive shell/CLI parsing
+    intact), so axe automation remains blocked without a custom driver.
   - 2026-12-17 browser-free a11y lint (`html-validate:a11y`) over both
     pages: 8 errors found and fixed (primary nav landmarks get unique
     accessible names; six buttons get `type="button"`), then clean exit 0.
