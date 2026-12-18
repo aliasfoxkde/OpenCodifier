@@ -15,7 +15,7 @@ mirrors it. Every phase ends with verification and a commit.
 | Coverage | local mapping: 80.1%–98.5% lines per crate; **basis of record (in-image lcov): 98.39%**, floor 97.5 (`.gitforge.yml`). Local rustc reads ~8 points lower on the same tree, so the local table is not comparable to the 99% target | 99% on the in-image basis of record |
 | WCAG 2.1 AAA (landing page) | not audited | AAA with a written exception list |
 | CI/CD of record | GitForge config present; GitHub mirror has a known-red supply-chain job | local GitForge run green |
-| Release | v0.7.0 published (`785ed850…` native asset) | next cut fully green |
+| Release | v0.7.1 published (`db6bf3af…` native asset), the latest release | next cut fully green |
 | Deploy | landing page is static; no deploy pipeline verified | documented deploy or explicit "not applicable" |
 
 ### Aegis composition (why the raw count is not the work)
