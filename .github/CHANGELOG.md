@@ -6,6 +6,15 @@ project does not yet guarantee a stable public API — version `0.x`
 releases may break, and every breaking change is recorded in this file
 (and reflected in `docs/DECISIONS.md` where a binding decision moves).
 
+## [0.7.2] — 2026-12-18
+
+### Changed
+
+- Fresh release from `main` after the quality programme: pinned-gate reproduction,
+  Aegis baseline regeneration, axe WCAG audit fixes, and additional
+  core/engine coverage tests.
+- Workspace version 0.7.2.
+
 ## [0.7.1] — 2026-12-17
 
 ### Fixed

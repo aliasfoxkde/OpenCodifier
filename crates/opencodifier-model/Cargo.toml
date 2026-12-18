@@ -44,9 +44,9 @@ nli = ["dep:tokenizers", "opencodifier-runtime/onnx"]
 vision = ["dep:image", "dep:tokenizers", "opencodifier-runtime/runtime-onnx-dynamic"]
 
 [dependencies]
-opencodifier-core = { path = "../opencodifier-core", version = "0.7.1" }
-opencodifier-engine = { path = "../opencodifier-engine", version = "0.7.1" }
-opencodifier-runtime = { path = "../opencodifier-runtime", version = "0.7.1" }
+opencodifier-core = { path = "../opencodifier-core", version = "0.7.2" }
+opencodifier-engine = { path = "../opencodifier-engine", version = "0.7.2" }
+opencodifier-runtime = { path = "../opencodifier-runtime", version = "0.7.2" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
