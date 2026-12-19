@@ -19,6 +19,9 @@ policy says so.
 - **Non-goals:** replacing the deterministic stack, changing any public
   request/response schema or trace version, and deploying a 35B model as the
   CPU fallback (it is not CPU-viable; see §3).
+- **Text-only:** the rung is a Jev-style text classifier (state, question,
+  candidates). No image input is used; vision weights stay frozen and idle,
+  and LoRA targets only language attention/MoE projections.
 
 ## 2. Model facts (grounded)
 
